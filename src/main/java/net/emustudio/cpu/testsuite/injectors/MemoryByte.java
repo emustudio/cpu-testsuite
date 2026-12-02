@@ -1,33 +1,33 @@
-/*
- * This file is part of cpu-testsuite.
- *
- * Copyright (C) 2017-2023  Peter Jakubčo
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <https://www.gnu.org/licenses/>.
- */
+/* SPDX-FileCopyrightText: 2017-2026 Peter Jakubčo
+   SPDX-License-Identifier: GPL-3.0-or-later */
 package net.emustudio.cpu.testsuite.injectors;
 
 import net.emustudio.cpu.testsuite.CpuRunner;
+import net.jcip.annotations.Immutable;
 
 import java.util.function.BiConsumer;
 
 /**
  * Injector of a byte value at specified memory address.
- *
- * Given memory address, test runner will inject a 8-bit value there.
+ * <p>
+ * Given memory address, test runner will inject an 8-bit value there.
  * Higher than 8-bit value will be truncated.
+ * <p>
+ * <b>Usage example:</b>
+ * <pre>{@code
+ * // Create an injector that reads from memory address 0x1000
+ * MemoryByte<MyCpuRunner, Byte> injector = new MemoryByte<>(0x1000);
+ * 
+ * // Use in a test - the value at memory[0x1000] will be used as the operand
+ * testBuilder
+ *     .firstIsMemoryByteAt(0x1000)  // First operand from memory[0x1000]
+ *     .runWithFirstOperand(0xA0);   // Execute instruction with this operand
+ * }</pre>
+ *
+ * @param <TCpuRunner> the CPU runner type
+ * @param <TOperand> the operand type (typically Byte or Integer)
  */
+@Immutable
 public class MemoryByte<TCpuRunner extends CpuRunner<?>, TOperand extends Number> implements BiConsumer<TCpuRunner, TOperand> {
     private final int address;
 
@@ -37,10 +37,9 @@ public class MemoryByte<TCpuRunner extends CpuRunner<?>, TOperand extends Number
      * @param address memory address where the byte will be injected
      */
     public MemoryByte(int address) {
-        if (address <= 0) {
-            throw new IllegalArgumentException("Address can be only > 0! (was " + address + ")");
+        if (address < 0) {
+            throw new IllegalArgumentException("Address must be non-negative (was " + address + ")");
         }
-
         this.address = address;
     }
 

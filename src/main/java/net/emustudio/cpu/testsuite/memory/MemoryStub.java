@@ -1,30 +1,27 @@
-/*
- * This file is part of cpu-testsuite.
- *
- * Copyright (C) 2017-2023  Peter Jakubčo
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <https://www.gnu.org/licenses/>.
- */
+/* SPDX-FileCopyrightText: 2017-2026 Peter Jakubčo
+   SPDX-License-Identifier: GPL-3.0-or-later */
 package net.emustudio.cpu.testsuite.memory;
 
+import net.emustudio.emulib.plugin.memory.MemoryContext;
 
-import net.emustudio.emulib.plugins.memory.MemoryContext;
-
+/**
+ * Mutable in-memory {@link MemoryContext} used by CPU tests.
+ *
+ * @param <T> memory cell type
+ */
 @SuppressWarnings("unused")
 public interface MemoryStub<T extends Number> extends MemoryContext<T> {
-
+    /**
+     * Replaces the complete memory contents.
+     *
+     * @param memory new cells represented as unsigned byte values in shorts
+     */
     void setMemory(short[] memory);
 
+    /**
+     * Returns the emuLib word-reading strategy configured for this memory.
+     *
+     * @return configured word-reading strategy
+     */
     int getWordReadingStrategy();
 }

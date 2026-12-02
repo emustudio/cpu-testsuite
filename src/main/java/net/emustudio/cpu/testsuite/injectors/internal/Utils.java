@@ -1,21 +1,5 @@
-/*
- * This file is part of cpu-testsuite.
- *
- * Copyright (C) 2017-2023  Peter Jakubčo
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <https://www.gnu.org/licenses/>.
- */
+/* SPDX-FileCopyrightText: 2017-2026 Peter Jakubčo
+   SPDX-License-Identifier: GPL-3.0-or-later */
 package net.emustudio.cpu.testsuite.injectors.internal;
 
 import java.util.Arrays;
@@ -26,6 +10,20 @@ import java.util.Arrays;
  */
 public class Utils {
 
+    /**
+     * Private constructor to prevent instantiation of this utility class.
+     */
+    private Utils() {
+        throw new AssertionError("Utility class, do not instantiate");
+    }
+
+    /**
+     * Converts an array of values to a hexadecimal string representation.
+     *
+     * @param <T> the type of array elements
+     * @param array the array to convert
+     * @return a string representation with hexadecimal values
+     */
     @SafeVarargs
     public static <T> String toHexString(T... array) {
         String[] result = new String[array.length];

@@ -1,237 +1,203 @@
 # CPU Test Suite
-https://github.com/<OWNER>/<REPOSITORY>/actions/workflows/<WORKFLOW_FILE>/badge.svg
 
-![cpu-testsuite](https://github.com/emustudio/cpu-testsuite/actions/workflows/build.yml/badge.svg?branch=master)
-[![Maven Central](https://maven-badges.herokuapp.com/maven-central/net.emustudio/cpu-testsuite_11.7/badge.svg)](https://maven-badges.herokuapp.com/maven-central/net.emustudio/cpu-testsuite_11.7)
+[![CPU Test Suite Build](https://github.com/emustudio/cpu-testsuite/actions/workflows/build.yml/badge.svg)](https://github.com/emustudio/cpu-testsuite/actions/workflows/build.yml)
+![Maven Central Version](https://img.shields.io/maven-central/v/net.emustudio/cpu-testsuite_12)
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](https://www.gnu.org/licenses/gpl-3.0)
 
-General unit-testing framework intended for testing emuStudio CPU plug-ins. More specifically, it allows to test
-correctness of the implementation of CPU instructions. Tests are specified in a declarative way; specific test cases
-are generated based on the declarative specification.
+CPU Test Suite is a declarative test framework for emuStudio CPU plug-ins. A test describes how operands are injected, executes one CPU instruction, and verifies registers, flags, or memory across generated operand values.
 
-The idea of generating test cases was inspired by ["QuickCheck"](https://github.com/pholser/junit-quickcheck) project.
+The library provides the reusable execution engine. Each CPU plug-in supplies small adapters for its own registers and flags.
 
-### Features
+## Requirements
 
-- Generates test cases for values (8-bit, 16-bit, unary, binary) 
-- Tests are specified using Builder pattern
-- Automatic environment setup (e.g. fill memory with a program, set up initial CPU flags, or set up registers)
+- Java 11 or later for consumers.
+- An emuStudio CPU implementing the emuLib 12.1.0 `CPU` contract.
+- A linearly addressed `Byte` or `Short` memory context.
+- Word injection, instruction operands, and verification share the memory stub's emuLib word-reading strategy.
+- JUnit 4 in the consumer test runtime.
 
-## Usage
+The artifact suffix is the compatible emuLib major version. For emuLib 12:
 
-For Maven, use:
+### Gradle
 
-```
-    <dependency>
-      <groupId>net.emustudio</groupId>
-      <artifactId>cpu-testsuite_12.0</artifactId>
-      <version>1.2.0</version>
-      <scope>test</scope>
-    </dependency>
+```groovy
+testImplementation 'net.emustudio:cpu-testsuite_12:1.2.1'
 ```
 
-For Gradle, use:
+### Maven
 
+```xml
+<dependency>
+  <groupId>net.emustudio</groupId>
+  <artifactId>cpu-testsuite_12</artifactId>
+  <version>1.2.1</version>
+  <scope>test</scope>
+</dependency>
 ```
-    testImplementation 'net.emustudio:cpu-testsuite_12.0:1.2.0'
-```
 
-NOTE: Artifact name ends with major.minor emuLib version (currently `_12.0`).
+## How a test runs
 
-## When to use CPU Test Suite
+For every generated operand pair, `TestRunner` performs the same sequence:
 
-The suite can be used for testing CPU plugins for emuStudio only if the following requirements are fulfilled:
+1. Reset the CPU.
+2. Restore flags retained from the previous case, if any.
+3. Run all configured injectors.
+4. Capture a `RunnerContext` containing operands and pre-execution CPU state.
+5. Execute one CPU step.
+6. Run all configured verifiers.
 
-- operating memory, used by the CPU, is a collection of linearly ordered cells
-- operating memory cell type is `Short` or `Byte`
-- CPU is using little endian
-- CPU has a program counter register (or "instruction pointer") or similar
-- CPU has a stack pointer register
-- Instruction operands are either `Byte` (8-bit) or `Integer` (16-bit)
+The main types are:
 
-# Getting started
+| Type | Responsibility |
+| --- | --- |
+| `Generator` | Produces exhaustive, random, or explicit operand values. |
+| `TestBuilder` | Fluent base class that assembles injectors and verifiers. |
+| `TestRunner` | Executes the reset → inject → step → verify lifecycle. |
+| `CpuRunner` | CPU-specific adapter for execution, registers, flags, and memory. |
+| `CpuVerifier` | CPU-specific assertion adapter. |
+| `FlagsCheck` | Optional CPU-specific flag expectation builder. |
+| `RunnerContext` | Immutable snapshot passed to verifiers. |
 
-In order to help you get started, this section shows and describes some code snippets. 
+## Consumer setup
 
-CPU instructions operate either with a CPU state or with some data (registers or memory). When we say
-we are "testing an instruction", we mean by this a verification of the correctness of instruction evaluation.
-The testing process is as follows:
+A CPU plug-in normally defines:
 
-1. Setup the initial CPU state and environment (register values, memory cell values, flags) - usually generate it
-   according to some rules
-2. Run the instruction
-3. Check the output - CPU state, register(s), flags, or memory.
-4. Repeat for another test case
+- a `CpuRunner` subclass implementing register, flag, PC, and SP access;
+- a `CpuVerifier` subclass implementing flag assertions;
+- optionally, a `FlagsCheck` subclass describing flag semantics;
+- a concrete `TestBuilder` specialized for `Byte` or `Integer` operands.
 
-Each CPU is different. Therefore, the test suite needs specific implementations of several interfaces (or abstract classes):
-
-- custom implementation of `CpuRunner` abstract class (the virtual computer)
-- custom implementation of `CpuVerifier` abstract class
-
-Those should be instantiated before each test (tests will make them "dirty"). Then, within the JUnit test, the next
-step is to create a "test builder" instance (provided by this framework), which uses the `CpuRunner` and `CpuVerifier`
-objects. 
-
-Optionally, to be able to verify CPU flags, the plugin might want to implement `FlagsCheck` abstract class, which will
-compute flags based on the result and the `RunnerContext` object, which represents the previous environment state
-(first operand, second operand, flags, PC, SP, and possibly other registers).
-
-Let's use 8080 CPU for now, and let's test the `SUB` instruction. The test might look as follows:
+`ByteTestBuilder`, `IntegerTestBuilder`, register helpers, and pair helpers are consumer conventions, not classes supplied by this library. They should extend the generic base directly, for example:
 
 ```java
-import static net.emustudio.cpu.testsuite.Generator.*;
-import net.emustudio.cpu.testsuite.memory.ShortMemoryStub;
-import net.emustudio.intel8080.impl.suite.CpuRunnerImpl;
-import net.emustudio.intel8080.impl.suite.CpuVerifierImpl;
-import org.junit.After;
-import org.junit.Before;
+final class ByteTestBuilder extends TestBuilder<
+        Byte, ByteTestBuilder, MyCpuRunner, MyCpuVerifier> {
 
-
-public class CpuTest {
-    private CpuRunnerImpl cpuRunnerImpl;
-    private CpuVerifierImpl cpuVerifierImpl;
-    private CpuImpl cpu;
-
-    @Before
-    public void setUp() throws PluginInitializationException {
-        ShortMemoryStub memoryStub = new ShortMemoryStub(NumberUtils.Strategy.LITTLE_ENDIAN);
-
-        cpu = new CpuImpl(...);
-        // simulate emuStudio boot
-        cpu.initialize(...);
-
-        cpuRunnerImpl = new CpuRunnerImpl(cpu, memoryStub);
-        cpuVerifierImpl = new CpuVerifierImpl(cpu, memoryStub);
-
-        Generator.setRandomTestsCount(10); // How many test cases should be generated
+    ByteTestBuilder(MyCpuRunner runner, MyCpuVerifier verifier) {
+        super(runner, verifier);
     }
-    
-    @After
-    public void tearDown() {
-        cpu.destroy();
-    }
-    
-    @Test
-    public void testSUB() {
-        // ByteTestBuilder specifies that instruction operands are bytes 
-        ByteTestBuilder test = new ByteTestBuilder(cpuRunnerImpl, cpuVerifierImpl)
-                .firstIsRegister(REG_A)
-                .verifyRegister(REG_A, context -> (context.first & 0xFF) - (context.second & 0xFF))
-                .verifyFlagsOfLastOp(new FlagsBuilderImpl().sign().zero().carry().auxCarry().parity())
-                .keepCurrentInjectorsAfterRun();
-        
-        forSome8bitBinaryWhichEqual(
-                test.run(0x97)
-        );
-        forSome8bitBinary(
-                test.secondIsRegister(REG_B).run(0x90),
-                test.secondIsRegister(REG_C).run(0x91),
-                test.secondIsRegister(REG_D).run(0x92),
-                test.secondIsRegister(REG_E).run(0x93),
-                test.secondIsRegister(REG_H).run(0x94),
-                test.secondIsRegister(REG_L).run(0x95),
-                test.setPair(REG_PAIR_HL, 1).secondIsMemoryByteAt(1).run(0x96)
-        );
+
+    ByteTestBuilder firstIsRegister(int register) {
+        runner.injectFirst((cpu, value) ->
+                cpu.setRegister(register, Byte.toUnsignedInt(value)));
+        return this;
     }
 }
 ```
 
-It might seem complex, but all makes sense. At first, we need to know, if we operate with bytes or integers (words).
-Therefore, we create new `ByteTestBuilder`. There exists also `IntegerTestBuilder` class for operating with 16-bit values.
-
-Instruction `SUB` takes 1 argument - the register, e.g. `SUB B`, which substracts register `B` from register `A`.
-In other words:
-
-```
-SUB B = A - B
-```
-
-Generally, instruction `SUB` will always be evaluated as `A - register`. Therefore we know, that first operand is always
-register `A`:
+CPU-specific helpers can then make instruction tests concise:
 
 ```java
-   .firstIsRegister(REG_A)
+ByteTestBuilder test = new ByteTestBuilder(cpuRunner, cpuVerifier)
+        .firstIsRegister(REG_A)
+        .secondIsRegister(REG_B)       // consumer-defined helper
+        .verifyRegister(               // consumer-defined helper
+                REG_A,
+                context -> Byte.toUnsignedInt(context.first)
+                        + Byte.toUnsignedInt(context.second));
+
+Generator.forSome8bitBinary(test.run(0x80));
 ```
 
-NOTE: Constant `REG_A` is defined in our 8080 CPU.
-
-That's it for preparing the environment. Now, we want to verify, that after performing the "subtract" operation,
-we get result in register `A` with the correct value:
+The expectation lambda is test logic: an incorrect expression produces an incorrect expected result.
+Each verifier takes its expected-result function explicitly. Reuse a local function when several checks describe the same result:
 
 ```java
-    .verifyRegister(REG_A, context -> (context.first & 0xFF) - (context.second & 0xFF))
+Function<RunnerContext<Byte>, Integer> expected =
+        context -> Byte.toUnsignedInt(context.first) + Byte.toUnsignedInt(context.second);
+test.verifyByte(0x100, expected).verifyFlags(flagsCheck, expected);
 ```
 
-We supply the computation based on the two values, which will be *generated* later. The values are accessible from
-`context` object, as member values `context.first` and `context.second`. What you see above is a lambda (feature from
-Java 8), taking the testing `context` object, and performing the subtract operation with given values.
- 
-NOTE: Here, you must be very careful; if you write the computation wrongly, the test will expect wrong results.
-    
-Also, the instruction is affecting flags in CPU. It is enough to specify that with the following statement:
- 
+## Built-in builder operations
+
+`TestBuilder` supplies reusable operations for:
+
+- injecting bytes or 16-bit words at fixed memory addresses;
+- using an operand as the address of a byte or word;
+- writing one operand to the address represented by the other;
+- setting flags or a random register value before execution;
+- verifying memory bytes, words, and flags;
+- constructing zero-, one-, and two-operand instruction byte sequences;
+- retaining selected injectors or verifiers between generated cases.
+
+Byte operands used as addresses are interpreted as unsigned values (`0..255`). Word values and Integer instruction operands use the memory stub's configured byte order and optional per-byte bit reversal. Byte operands and opcode bytes remain unchanged.
+
+### Retaining configuration
+
+`run(...)` returns a cloned `TestRunner` for that instruction and clears transient configuration from the builder.
+
+- `keepCurrentInjectorsAfterRun()` retains injectors configured so far.
+- `keepCurrentVerifiersAfterRun()` retains verifiers configured so far.
+- `clearAllVerifiers()` removes both transient and retained verifiers.
+
+Call the retain method only after adding the configuration that should survive later `run(...)` calls.
+Calling it again replaces the retained snapshot with the current configuration; it does not duplicate earlier callbacks.
+
+## Generating operands
+
+Random methods execute 25 cases by default. Change that process-wide value with `Generator.setRandomTestsCount(count)`. The count must be non-negative; `Generator` is not thread-safe.
+
+| Family | Behavior |
+| --- | --- |
+| `forAll8bitBinary` | Runs the 32,896 unique pairs where the second unsigned value is greater than or equal to the first. |
+| `forSome8bitBinary` | Runs a configurable number of random ordered byte pairs. |
+| `forAll16bitBinary` | Runs the Cartesian product from the supplied starts through `0xFFFF`. |
+| `forSome16bitBinary` | Runs random values uniformly within each supplied start-to-`0xFFFF` range. |
+| `*BinaryWhichEqual` | Supplies the same value as both operands. |
+| `*Binary* satisfying` | Restricts generated 16-bit values with predicates; random variants fail fast when a predicate has no match. |
+| `*Unary` | Supplies the generated value as the first operand and zero as the second. |
+| `forGivenOperandsAndSingleRun` | Executes exactly the supplied value or pair. |
+
+Start values for 16-bit generators must be in `0..0xFFFF`. Be careful with exhaustive 16-bit binary generation: the full Cartesian product contains 4,294,967,296 cases.
+
+## Memory and address-space behavior
+
+`CpuRunner.ensureProgramSize(length)` grows program memory to cover both the requested length and `CPU.getAddressSpaceSize()`, preserving existing cells. This lets tests follow the CPU's declared address space instead of assuming a fixed 64 KiB memory.
+
+The provided stubs are:
+
+- `ByteMemoryStub` for byte cells;
+- `ShortMemoryStub` for short cells.
+
+Both implement emuLib's `MemoryContext`. Pass the required `Numbers.Strategy` to their constructors.
+
+## Debugging
+
+Useful builder methods include:
+
 ```java
-    .verifyFlagsOfLastOp(new FlagsBuilderImpl().sign().zero().carry().auxCarry().parity())
-```
- 
-Here, we are saying: verify flags of the last operation (taken from the previous line - the subtract), and we supply
-the flags using `FlagsBuilderImpl` class - sign, zero, carry, auxiliary carry and parity. The class however must be
-implemented manually, in order to preserve the generality of the Test Suite. Each CPU has different flags with
-different semantics. But don't worry, it is not difficult.
-
-And we're almost done with the test specification. Now, we must say that after we create a test, we want to keep
-the environment we set up before (in our case setting that the first operand will be stored in register `A` - before
-the operation). We do this with line:
- 
-```java
-    .keepCurrentInjectorsAfterRun();
+test.printInjectingProcess()
+    .printOperands()
+    .printRegister(REG_A);
 ```
 
-And now, we can 'generate' tests for various random-generated combinations of operands. This is the strongest feature
-of the suite, and frees us from creating manual examples of the instruction input and output data. It saves a lot of
-time. We just say:
+Flag rules added with `FlagsCheck.or(mask)` apply to every generated case. Conditional rules are recomputed for each case, so a flag that changes between set and clear does not retain its previous expectation.
 
-```java
-Generator.forSome8bitBinaryWhichEqual(
-        test.run(0x97)
-);
+`CpuRunner.step()` checks the result returned by the CPU's synchronous `step()` method. The default expected state is `STATE_STOPPED_BREAK`; use `expectRunState(...)` when testing a different outcome. An execution exception fails the test with the original exception as its cause. CPU lifecycle notifications belong to the host and are not needed for instruction tests.
+
+## Building
+
+Gradle 9 requires JDK 17 or later to run this build; CI uses JDK 21. The compiled library still targets Java 11.
+
+```bash
+./gradlew test
+./gradlew build
 ```
 
-And the generator will generate some 8-bit pair of values, which equal. And we run the test for all the generated values
-on a `SUB A` instruction (which has opcode `0x97`). Here, is the trick. In this statement, we test instruction `SUB A`,
-which means:
+Generate the C4 architecture documentation with:
 
-```
-SUB A = A - A
+```bash
+./gradlew doc
 ```
 
-So in order to have valid test, and we have binary values from generator (we need to have both `context.first` and
-`context.second`), we need to have them *equal*, because they represent the same value - in register `A`.
+The entry point is `docs/output/index.html`. Diagram rendering requires Graphviz (`dot`) on `PATH`. The source is in [`docs/index.adoc`](docs/index.adoc).
 
-The final part of the test is much more obvious:
+## Project links
 
-```java
-Generator.forSome8bitBinary(
-        test.secondIsRegister(REG_B).run(0x90),
-        test.secondIsRegister(REG_C).run(0x91),
-        test.secondIsRegister(REG_D).run(0x92),
-        test.secondIsRegister(REG_E).run(0x93),
-        test.secondIsRegister(REG_H).run(0x94),
-        test.secondIsRegister(REG_L).run(0x95),
-        test.setPair(REG_PAIR_HL, 1).secondIsMemoryByteAt(1).run(0x96)
-);
-```
+- [CPU Test Suite source](https://github.com/emustudio/cpu-testsuite)
+- [emuStudio CPU plug-in implementations](https://github.com/emustudio/emuStudio/tree/master/plugins/cpu)
+- [Issue tracker](https://github.com/emustudio/cpu-testsuite/issues)
 
-Here we want to run 7 tests, for each `SUB` variation - for registers `B`, `C`, `D`, etc. So for the specific test we
-must say, that the second generated operand will be stored in the given register, before we actually 'run' the test.
-Since we did not specify `keepCurrentInjectorsAfterRun()` after this step, the next step will not remember the previous
-setting for the second operand. Only the first operand, for register `A` will be remembered for all tests.
+## License
 
-The last line is interesting, with preparing register pair `HL=1` and second operand to the memory at address `1`, we
-can safely run `SUB M` with opcode `0x96`, which actually does the following:
-
-```
-SUB M = A - [HL]
-```
-
-For more information, see Javadoc of the project, and real usage in available emuStudio CPU plug-ins.
+GNU General Public License v3.0 or later. See [`LICENSE`](LICENSE).

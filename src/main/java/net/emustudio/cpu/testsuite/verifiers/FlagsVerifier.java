@@ -1,26 +1,11 @@
-/*
- * This file is part of cpu-testsuite.
- *
- * Copyright (C) 2017-2023  Peter Jakubčo
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <https://www.gnu.org/licenses/>.
- */
+/* SPDX-FileCopyrightText: 2017-2026 Peter Jakubčo
+   SPDX-License-Identifier: GPL-3.0-or-later */
 package net.emustudio.cpu.testsuite.verifiers;
 
 import net.emustudio.cpu.testsuite.CpuVerifier;
 import net.emustudio.cpu.testsuite.FlagsCheck;
 import net.emustudio.cpu.testsuite.RunnerContext;
+import net.jcip.annotations.Immutable;
 
 import java.util.Objects;
 import java.util.function.Consumer;
@@ -28,11 +13,33 @@ import java.util.function.Function;
 
 /**
  * Flags verifier.
- *
- * Used as test verifier.
+ * <p>
+ * Used as test verifier to check CPU flags after instruction execution.
+ * It computes the expected result using the provided operation function,
+ * evaluates flag expectations, and verifies the actual CPU flags match.
+ * <p>
+ * <b>Usage example:</b>
+ * <pre>{@code
+ * // Create a flags checker with expected flags
+ * FlagsCheck<Byte, ?> flagsCheck = new MyFlagsCheck()
+ *     .expectCarry()
+ *     .expectZero();
+ * 
+ * // Create a verifier for ADD operation
+ * FlagsVerifier<Byte> verifier = new FlagsVerifier<>(
+ *     cpuVerifier,
+ *     context -> (context.first + context.second) & 0xFF,  // Operation
+ *     flagsCheck
+ * );
+ * 
+ * // Use in test execution
+ * RunnerContext<Byte> context = new RunnerContext<>((byte)255, (byte)1, 0);
+ * verifier.accept(context);  // Verifies carry and zero flags are set
+ * }</pre>
  *
  * @param <TOperand> operands type (Byte or Integer)
  */
+@Immutable
 public class FlagsVerifier<TOperand extends Number> implements Consumer<RunnerContext<TOperand>> {
     private final Function<RunnerContext<TOperand>, Integer> operation;
     private final FlagsCheck<TOperand, ?> flagsCheck;
@@ -41,8 +48,8 @@ public class FlagsVerifier<TOperand extends Number> implements Consumer<RunnerCo
     /**
      * Creates new flags verifier.
      *
-     * @param verifier CPU verifier
-     * @param operation operation which will be used for checking flags
+     * @param verifier   CPU verifier
+     * @param operation  operation which will be used for checking flags
      * @param flagsCheck flags checker
      */
     public FlagsVerifier(CpuVerifier verifier, Function<RunnerContext<TOperand>, Integer> operation, FlagsCheck<TOperand, ?> flagsCheck) {
@@ -53,7 +60,6 @@ public class FlagsVerifier<TOperand extends Number> implements Consumer<RunnerCo
 
     @Override
     public void accept(RunnerContext<TOperand> context) {
-        flagsCheck.reset();
         flagsCheck.eval(context, operation.apply(context));
 
         verifier.checkFlags(flagsCheck.getExpectedFlags());

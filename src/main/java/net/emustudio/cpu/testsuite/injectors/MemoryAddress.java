@@ -1,33 +1,22 @@
-/*
- * This file is part of cpu-testsuite.
- *
- * Copyright (C) 2017-2023  Peter Jakubčo
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <https://www.gnu.org/licenses/>.
- */
+/* SPDX-FileCopyrightText: 2017-2026 Peter Jakubčo
+   SPDX-License-Identifier: GPL-3.0-or-later */
 package net.emustudio.cpu.testsuite.injectors;
 
 import net.emustudio.cpu.testsuite.CpuRunner;
+import net.jcip.annotations.Immutable;
 
 import java.util.function.BiConsumer;
 
 /**
  * Injector of specific value at injected memory address.
- *
+ * <p>
  * Used for placing given value at memory address injected by TestRunner.
  * Based on the used constructor, it places either Byte or Integer at the injected address.
+ *
+ * @param <TCpuRunner> the CPU runner type
+ * @param <TOperand> the operand type (Byte or Integer)
  */
+@Immutable
 public class MemoryAddress<TCpuRunner extends CpuRunner<?>, TOperand extends Number> implements BiConsumer<TCpuRunner, TOperand> {
     private final int value;
     private final boolean word;
@@ -52,16 +41,29 @@ public class MemoryAddress<TCpuRunner extends CpuRunner<?>, TOperand extends Num
         word = true;
     }
 
+    /**
+     * Injects the configured value at the memory address specified by the operand.
+     * If this is a word injector, writes two bytes; otherwise writes one byte.
+     *
+     * @param cpuRunner the CPU runner instance
+     * @param address the memory address where the value should be written
+     */
     @Override
     public void accept(TCpuRunner cpuRunner, TOperand address) {
-        int tmp = address.intValue();
+        int tmp = address instanceof Byte ? Byte.toUnsignedInt(address.byteValue()) : address.intValue();
 
-        cpuRunner.setByte(tmp, value & 0xFF);
         if (word) {
-            cpuRunner.setByte(tmp + 1, (value >>> 8) & 0xFF);
+            cpuRunner.setWord(tmp, value);
+        } else {
+            cpuRunner.setByte(tmp, value);
         }
     }
 
+    /**
+     * Returns a string representation of this memory address injector.
+     *
+     * @return a string showing the value and whether it's a word
+     */
     @Override
     public String toString() {
         return String.format("memory[address] = %04x (word=%s)", value, word);
