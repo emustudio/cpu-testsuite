@@ -11,7 +11,7 @@ The library provides the reusable execution engine. Each CPU plug-in supplies sm
 ## Requirements
 
 - Java 11 or later for consumers.
-- An emuStudio CPU implementing the emuLib `CPU` contract.
+- An emuStudio CPU implementing the emuLib 12.1.0 `CPU` contract.
 - A linearly addressed `Byte` or `Short` memory context.
 - Word injection, instruction operands, and verification share the memory stub's emuLib word-reading strategy.
 - JUnit 4 in the consumer test runtime.
@@ -21,7 +21,7 @@ The artifact suffix is the compatible emuLib major version. For emuLib 12:
 ### Gradle
 
 ```groovy
-testImplementation 'net.emustudio:cpu-testsuite_12:1.2.0'
+testImplementation 'net.emustudio:cpu-testsuite_12:1.2.1'
 ```
 
 ### Maven
@@ -30,7 +30,7 @@ testImplementation 'net.emustudio:cpu-testsuite_12:1.2.0'
 <dependency>
   <groupId>net.emustudio</groupId>
   <artifactId>cpu-testsuite_12</artifactId>
-  <version>1.2.0</version>
+  <version>1.2.1</version>
   <scope>test</scope>
 </dependency>
 ```
