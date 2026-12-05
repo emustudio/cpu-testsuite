@@ -11,20 +11,26 @@ The library provides the reusable execution engine. Each CPU plug-in supplies sm
 ## Requirements
 
 - Java 11 or later for consumers.
-- An emuStudio CPU implementing the emuLib 12.1.0 `CPU` contract.
+- An emuStudio CPU implementing the `CPU` contract of the emuLib version listed below.
 - A linearly addressed `Byte` or `Short` memory context.
 - Word injection, instruction operands, and verification share the memory stub's emuLib word-reading strategy.
 - JUnit 4 in the consumer test runtime.
 
-The artifact suffix is the compatible emuLib major version. For emuLib 12:
+## Installation
 
-### Gradle
+The `_12` artifact suffix identifies the emuLib major version.
+
+### Stable release
+
+CPU Test Suite `1.2.1` uses emuLib `12.1.0`.
+
+#### Gradle
 
 ```groovy
 testImplementation 'net.emustudio:cpu-testsuite_12:1.2.1'
 ```
 
-### Maven
+#### Maven
 
 ```xml
 <dependency>
@@ -34,6 +40,12 @@ testImplementation 'net.emustudio:cpu-testsuite_12:1.2.1'
   <scope>test</scope>
 </dependency>
 ```
+
+### Development snapshot
+
+CPU Test Suite `1.3.0-SNAPSHOT` requires emuLib `12.2.0-SNAPSHOT`. Use `1.3.0-SNAPSHOT`
+in either dependency example above and resolve both artifacts from Central Portal Snapshots.
+[Gradle and Maven setup](https://central.sonatype.org/publish/publish-portal-snapshots/#consuming-snapshot-releases-for-your-project)
 
 ## How a test runs
 
