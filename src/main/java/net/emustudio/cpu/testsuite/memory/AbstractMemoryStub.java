@@ -20,6 +20,11 @@ abstract class AbstractMemoryStub<T extends Number> implements MemoryStub<T> {
         clear();
     }
 
+    @Override
+    public String getName() {
+        return "CPU test memory";
+    }
+
     /**
      * Replaces the backing cells without copying them.
      *
