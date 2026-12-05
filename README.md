@@ -18,7 +18,7 @@ The library provides the reusable execution engine. Each CPU plug-in supplies sm
 
 ## Installation
 
-The `_12` artifact suffix identifies the emuLib major version.
+The artifact suffix identifies the emuLib major version.
 
 ### Stable release
 
@@ -43,8 +43,8 @@ testImplementation 'net.emustudio:cpu-testsuite_12:1.2.1'
 
 ### Development snapshot
 
-CPU Test Suite `1.3.0-SNAPSHOT` requires emuLib `12.2.0-SNAPSHOT`. Use `1.3.0-SNAPSHOT`
-in either dependency example above and resolve both artifacts from Central Portal Snapshots.
+The development build requires emuLib `13.0.0-SNAPSHOT` and uses the coordinates
+`net.emustudio:cpu-testsuite_13:1.3.0-SNAPSHOT`.
 [Gradle and Maven setup](https://central.sonatype.org/publish/publish-portal-snapshots/#consuming-snapshot-releases-for-your-project)
 
 ## How a test runs

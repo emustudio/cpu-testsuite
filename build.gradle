@@ -10,8 +10,8 @@ plugins {
 }
 
 ext {
-  emuLibMajor = '12'
-  emuLibFull = '12.2.0-SNAPSHOT'
+  emuLibMajor = '13'
+  emuLibFull = '13.0.0-SNAPSHOT'
 }
 
 group 'net.emustudio'
