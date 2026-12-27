@@ -5,7 +5,7 @@ package net.emustudio.cpu.testsuite.verifiers;
 import net.emustudio.cpu.testsuite.RunnerContext;
 import net.emustudio.cpu.testsuite.memory.ByteMemoryStub;
 import net.emustudio.cpu.testsuite.support.SimpleCpuVerifier;
-import net.emustudio.emulib.Numbers;
+import net.emustudio.emulib.number.Numbers;
 import org.junit.Test;
 
 import static org.junit.Assert.assertThrows;

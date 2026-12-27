@@ -3,7 +3,7 @@
 package net.emustudio.cpu.testsuite;
 
 import net.emustudio.cpu.testsuite.memory.ByteMemoryStub;
-import net.emustudio.emulib.Numbers;
+import net.emustudio.emulib.number.Numbers;
 import org.junit.Before;
 import org.junit.Test;
 

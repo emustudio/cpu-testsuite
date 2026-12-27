@@ -3,7 +3,7 @@
 package net.emustudio.cpu.testsuite;
 
 import net.emustudio.cpu.testsuite.memory.MemoryStub;
-import net.emustudio.emulib.Numbers;
+import net.emustudio.emulib.number.Numbers;
 
 import javax.annotation.concurrent.Immutable;
 import java.util.Objects;
