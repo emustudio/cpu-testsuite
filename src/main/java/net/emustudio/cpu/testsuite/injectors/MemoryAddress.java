@@ -3,6 +3,7 @@
 package net.emustudio.cpu.testsuite.injectors;
 
 import net.emustudio.cpu.testsuite.CpuRunner;
+import net.emustudio.cpu.testsuite.internal.Utils;
 import net.jcip.annotations.Immutable;
 
 import java.util.function.BiConsumer;
@@ -50,12 +51,12 @@ public class MemoryAddress<TCpuRunner extends CpuRunner<?>, TOperand extends Num
      */
     @Override
     public void accept(TCpuRunner cpuRunner, TOperand address) {
-        int tmp = address instanceof Byte ? Byte.toUnsignedInt(address.byteValue()) : address.intValue();
+        int target = Utils.toAddress(address);
 
         if (word) {
-            cpuRunner.setWord(tmp, value);
+            cpuRunner.setWord(target, value);
         } else {
-            cpuRunner.setByte(tmp, value);
+            cpuRunner.setByte(target, value);
         }
     }
 

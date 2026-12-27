@@ -106,6 +106,19 @@ public class TestBuilderTest {
     }
 
     @Test
+    public void crossOperandInjectorsKeepMemoryMarginAfterTheAddress() {
+        List<Consumer<Builder>> injectors = List.of(
+                Builder::firstIsAddressAndSecondIsMemoryByte, Builder::secondIsAddressAndFirstIsMemoryByte,
+                Builder::firstIsAddressAndSecondIsMemoryWord, Builder::secondIsAddressAndFirstIsMemoryWord);
+        for (int i = 0; i < injectors.size(); i++) {
+            setUp();
+            injectors.get(i).accept(builder);
+            builder.run(0).accept(i % 2 == 0 ? 0x1000 : 1, i % 2 == 0 ? 1 : 0x1000);
+            assertEquals(0x1004, memory.getSize());
+        }
+    }
+
+    @Test
     public void byteOperandAddressesAreUnsignedInBothDirections() {
         ByteBuilder byteBuilder = new ByteBuilder(cpuRunner, cpuVerifier);
         byteBuilder.firstIsAddressAndSecondIsMemoryByte().run(0).accept((byte) 0xFF, (byte) 0x42);

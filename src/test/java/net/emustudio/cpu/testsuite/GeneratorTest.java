@@ -5,7 +5,9 @@ package net.emustudio.cpu.testsuite;
 import org.junit.Before;
 import org.junit.Test;
 
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -428,5 +430,43 @@ public class GeneratorTest {
     @Test(expected = IllegalArgumentException.class)
     public void testSetRandomTestsCountRejectsNegativeCount() {
         Generator.setRandomTestsCount(-1);
+    }
+
+    @Test
+    public void testForSomeDrawsNewOperandsForEachRunner() {
+        Generator.setRandomTestsCount(100);
+        List<Integer> firstRunner = new ArrayList<>();
+        List<Integer> secondRunner = new ArrayList<>();
+
+        Generator.forSome16bitBinary((a, b) -> firstRunner.add(a), (a, b) -> secondRunner.add(a));
+
+        assertEquals(100, firstRunner.size());
+        assertEquals(100, secondRunner.size());
+        assertNotEquals(firstRunner, secondRunner);
+    }
+
+    @Test
+    public void testForSomeSatisfyingSkipsPredicatesWhenCountIsZero() {
+        Generator.setRandomTestsCount(0);
+
+        Generator.forSome16bitBinaryFirstSatisfying(i -> {
+            throw new AssertionError("Predicate must not be evaluated");
+        }, (a, b) -> fail());
+        Generator.forSome16bitBinaryBothSatisfying(i -> false, i -> false, (a, b) -> fail());
+    }
+
+    @Test
+    public void testForAllSatisfyingRunsNothingWhenPredicateDoesNotMatch() {
+        Generator.forAll16bitBinaryFirstSatisfying(i -> false, (a, b) -> fail());
+        Generator.forAll16bitBinaryBothSatisfying(i -> false, i -> true, (a, b) -> fail());
+        Generator.forAll16bitBinaryBothSatisfying(i -> i == 0, i -> false, (a, b) -> fail());
+    }
+
+    @Test
+    public void testForSome16bitBinaryBothSatisfyingRejectsImpossibleSecondPredicate() {
+        IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () ->
+            Generator.forSome16bitBinaryBothSatisfying(i -> true, i -> false, (a, b) -> fail()));
+
+        assertEquals("Second predicate does not match a 16-bit value", e.getMessage());
     }
 }

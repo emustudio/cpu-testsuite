@@ -1,6 +1,6 @@
 /* SPDX-FileCopyrightText: 2017-2026 Peter Jakubčo
    SPDX-License-Identifier: GPL-3.0-or-later */
-package net.emustudio.cpu.testsuite.injectors.internal;
+package net.emustudio.cpu.testsuite.internal;
 
 import java.util.Arrays;
 
@@ -15,6 +15,16 @@ public class Utils {
      */
     private Utils() {
         throw new AssertionError("Utility class, do not instantiate");
+    }
+
+    /**
+     * Converts an operand to a memory address. Byte operands are unsigned; other operands are used as they are.
+     *
+     * @param operand the operand used as an address
+     * @return memory address
+     */
+    public static int toAddress(Number operand) {
+        return operand instanceof Byte ? Byte.toUnsignedInt(operand.byteValue()) : operand.intValue();
     }
 
     /**
