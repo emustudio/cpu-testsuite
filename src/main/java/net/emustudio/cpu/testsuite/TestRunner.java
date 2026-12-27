@@ -3,8 +3,8 @@
 package net.emustudio.cpu.testsuite;
 
 import net.emustudio.cpu.testsuite.injectors.TwoOperInjector;
-import net.jcip.annotations.NotThreadSafe;
 
+import javax.annotation.concurrent.NotThreadSafe;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;

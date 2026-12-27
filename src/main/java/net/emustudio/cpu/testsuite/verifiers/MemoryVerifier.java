@@ -3,8 +3,8 @@
 package net.emustudio.cpu.testsuite.verifiers;
 
 import net.emustudio.cpu.testsuite.RunnerContext;
-import net.jcip.annotations.Immutable;
 
+import javax.annotation.concurrent.Immutable;
 import java.util.Objects;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;

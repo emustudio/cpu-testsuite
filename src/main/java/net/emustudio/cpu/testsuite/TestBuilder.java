@@ -11,8 +11,8 @@ import net.emustudio.cpu.testsuite.injectors.TwoOperInstr;
 import net.emustudio.cpu.testsuite.internal.Utils;
 import net.emustudio.cpu.testsuite.verifiers.FlagsVerifier;
 import net.emustudio.cpu.testsuite.verifiers.MemoryVerifier;
-import net.jcip.annotations.NotThreadSafe;
 
+import javax.annotation.concurrent.NotThreadSafe;
 import java.util.Objects;
 import java.util.Random;
 import java.util.function.BiConsumer;

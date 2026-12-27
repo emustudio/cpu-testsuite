@@ -5,8 +5,8 @@ package net.emustudio.cpu.testsuite.verifiers;
 import net.emustudio.cpu.testsuite.CpuVerifier;
 import net.emustudio.cpu.testsuite.FlagsCheck;
 import net.emustudio.cpu.testsuite.RunnerContext;
-import net.jcip.annotations.Immutable;
 
+import javax.annotation.concurrent.Immutable;
 import java.util.Objects;
 import java.util.function.Consumer;
 import java.util.function.Function;
