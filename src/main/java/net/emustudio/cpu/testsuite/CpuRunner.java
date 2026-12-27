@@ -5,8 +5,8 @@ package net.emustudio.cpu.testsuite;
 import net.emustudio.cpu.testsuite.internal.WordLayout;
 import net.emustudio.cpu.testsuite.memory.MemoryStub;
 import net.emustudio.emulib.plugin.cpu.CPU;
-import net.jcip.annotations.NotThreadSafe;
 
+import javax.annotation.concurrent.NotThreadSafe;
 import java.util.List;
 import java.util.Objects;
 
@@ -22,14 +22,6 @@ import static org.junit.Assert.assertEquals;
 @SuppressWarnings("unused")
 @NotThreadSafe
 public abstract class CpuRunner<TCpu extends CPU> {
-    /**
-     * Legacy 16-bit address-space size.
-     *
-     * @deprecated use {@link CPU#getAddressSpaceSize()} instead
-     */
-    @Deprecated
-    public static final int MIN_MEMORY_SIZE = 65536;
-
     /**
      * The CPU instance being tested.
      */
@@ -66,8 +58,7 @@ public abstract class CpuRunner<TCpu extends CPU> {
             short[] newProgram = new short[length];
             int memSize = Math.min(length, memoryStub.getSize());
             for (int i = 0; i < memSize; i++) {
-                Number cell = memoryStub.read(i);
-                newProgram[i] = cell.shortValue();
+                newProgram[i] = memoryStub.read(i).shortValue();
             }
             this.program = newProgram;
             resetProgram();
@@ -93,13 +84,7 @@ public abstract class CpuRunner<TCpu extends CPU> {
      * @param program the program bytes as a list of numbers
      */
     public void setProgram(List<? extends Number> program) {
-        int[] array = new int[program.size()];
-
-        int i = 0;
-        for (Number n : program) {
-            array[i++] = n.intValue();
-        }
-        setProgram(array);
+        setProgram(program.stream().mapToInt(Number::intValue).toArray());
     }
 
     /**
@@ -133,11 +118,12 @@ public abstract class CpuRunner<TCpu extends CPU> {
     @SuppressWarnings("unchecked") // Safe: type checked via getCellTypeClass()
     public void setByte(int address, int value) {
         ensureProgramSize(address + 1);
-        program[address] = (short) (value & 0xFF);
+        short cell = (short) (value & 0xFF);
+        program[address] = cell;
         if (memoryStub.getCellTypeClass() == Byte.class) {
-            ((MemoryStub<Byte>) memoryStub).write(address, (byte) (value & 0xFF));
+            ((MemoryStub<Byte>) memoryStub).write(address, (byte) cell);
         } else if (memoryStub.getCellTypeClass() == Short.class) {
-            ((MemoryStub<Short>) memoryStub).write(address, (short) (value & 0xFF));
+            ((MemoryStub<Short>) memoryStub).write(address, cell);
         }
     }
 

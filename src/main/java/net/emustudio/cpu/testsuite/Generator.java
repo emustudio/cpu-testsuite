@@ -2,10 +2,10 @@
    SPDX-License-Identifier: GPL-3.0-or-later */
 package net.emustudio.cpu.testsuite;
 
-import net.jcip.annotations.NotThreadSafe;
-
+import javax.annotation.concurrent.NotThreadSafe;
 import java.util.Random;
 import java.util.function.BiConsumer;
+import java.util.function.Consumer;
 import java.util.function.Predicate;
 import java.util.stream.IntStream;
 
@@ -50,7 +50,9 @@ import java.util.stream.IntStream;
 @SuppressWarnings("unused")
 @NotThreadSafe
 public class Generator {
+    private static final int MAX_8BIT_VALUE = 0xFF;
     private static final int MAX_16BIT_VALUE = 0xFFFF;
+    private static final Random RANDOM = new Random();
     private static int randomTests = 25;
 
     /**
@@ -79,8 +81,25 @@ public class Generator {
         }
     }
 
-    private static int random16BitFrom(Random random, int start) {
-        return start + random.nextInt(MAX_16BIT_VALUE - start + 1);
+    private static byte randomByte() {
+        return (byte) RANDOM.nextInt(MAX_8BIT_VALUE + 1);
+    }
+
+    private static int randomWordFrom(int start) {
+        return start + RANDOM.nextInt(MAX_16BIT_VALUE - start + 1);
+    }
+
+    private static int randomOf(int[] values) {
+        return values[RANDOM.nextInt(values.length)];
+    }
+
+    // The action runs separately for each runner, so every runner gets its own random operands.
+    private static <T extends Number> void repeatRandomly(BiConsumer<T, T>[] runners, Consumer<BiConsumer<T, T>> action) {
+        for (int i = 0; i < randomTests; i++) {
+            for (BiConsumer<T, T> runner : runners) {
+                action.accept(runner);
+            }
+        }
     }
 
     private static int[] matching16BitValues(Predicate<Integer> predicate, String operandName) {
@@ -99,11 +118,9 @@ public class Generator {
      */
     @SafeVarargs
     public static void forAll8bitBinary(BiConsumer<Byte, Byte>... runners) {
-        for (int i = 0; i < 256; i++) {
-            for (int j = i; j < 256; j++) {
-                for (BiConsumer<Byte, Byte> runner : runners) {
-                    runner.accept((byte) i, (byte) j);
-                }
+        for (int i = 0; i <= MAX_8BIT_VALUE; i++) {
+            for (int j = i; j <= MAX_8BIT_VALUE; j++) {
+                forGivenOperandsAndSingleRun((byte) i, (byte) j, runners);
             }
         }
     }
@@ -116,12 +133,7 @@ public class Generator {
      */
     @SafeVarargs
     public static void forSome8bitBinary(BiConsumer<Byte, Byte>... runners) {
-        Random random = new Random();
-        for (int k = 0; k < randomTests; k++) {
-            for (BiConsumer<Byte, Byte> runner : runners) {
-                runner.accept((byte) random.nextInt(256), (byte) random.nextInt(256));
-            }
-        }
+        repeatRandomly(runners, runner -> runner.accept(randomByte(), randomByte()));
     }
 
     /**
@@ -131,10 +143,8 @@ public class Generator {
      */
     @SafeVarargs
     public static void forAll8bitBinaryWhichEqual(BiConsumer<Byte, Byte>... runners) {
-        for (int i = 0; i < 256; i++) {
-            for (BiConsumer<Byte, Byte> runner : runners) {
-                runner.accept((byte) i, (byte) i);
-            }
+        for (int i = 0; i <= MAX_8BIT_VALUE; i++) {
+            forGivenOperandsAndSingleRun((byte) i, runners);
         }
     }
 
@@ -146,13 +156,7 @@ public class Generator {
      */
     @SafeVarargs
     public static void forSome8bitBinaryWhichEqual(BiConsumer<Byte, Byte>... runners) {
-        Random random = new Random();
-        for (int i = 0; i < randomTests; i++) {
-            for (BiConsumer<Byte, Byte> runner : runners) {
-                int k = random.nextInt(256);
-                runner.accept((byte) k, (byte) k);
-            }
-        }
+        repeatRandomly(runners, runner -> forGivenOperandsAndSingleRun(randomByte(), runner));
     }
 
     /**
@@ -168,11 +172,9 @@ public class Generator {
         validate16BitStart(firstStartFrom, "First");
         validate16BitStart(secondStartFrom, "Second");
 
-        for (int i = firstStartFrom; i < 65536; i++) {
-            for (int j = secondStartFrom; j < 65536; j++) {
-                for (BiConsumer<Integer, Integer> runner : runners) {
-                    runner.accept(i, j);
-                }
+        for (int i = firstStartFrom; i <= MAX_16BIT_VALUE; i++) {
+            for (int j = secondStartFrom; j <= MAX_16BIT_VALUE; j++) {
+                forGivenOperandsAndSingleRun(i, j, runners);
             }
         }
     }
@@ -191,14 +193,8 @@ public class Generator {
         validate16BitStart(firstStartFrom, "First");
         validate16BitStart(secondStartFrom, "Second");
 
-        Random random = new Random();
-        for (int i = 0; i < randomTests; i++) {
-            for (BiConsumer<Integer, Integer> runner : runners) {
-                int first = random16BitFrom(random, firstStartFrom);
-                int second = random16BitFrom(random, secondStartFrom);
-                runner.accept(first, second);
-            }
-        }
+        repeatRandomly(runners, runner ->
+                runner.accept(randomWordFrom(firstStartFrom), randomWordFrom(secondStartFrom)));
     }
 
     /**
@@ -251,20 +247,11 @@ public class Generator {
      *
      * @param predicate the condition that the first operand must satisfy
      * @param runners the consumers to execute with each pair of integer values
-     * @throws IllegalArgumentException if the predicate matches no 16-bit value
      */
     @SafeVarargs
     public static void forAll16bitBinaryFirstSatisfying(Predicate<Integer> predicate,
                                                         BiConsumer<Integer, Integer>... runners) {
-        for (int i = 0; i < 65536; i++) {
-            if (predicate.test(i)) {
-                for (int j = 0; j < 65536; j++) {
-                    for (BiConsumer<Integer, Integer> runner : runners) {
-                        runner.accept(i, j);
-                    }
-                }
-            }
-        }
+        forAll16bitBinaryBothSatisfying(predicate, second -> true, runners);
     }
 
     /**
@@ -273,21 +260,12 @@ public class Generator {
      *
      * @param predicate the condition that the first operand must satisfy
      * @param runners the consumers to execute with each pair of integer values
+     * @throws IllegalArgumentException if the predicate matches no 16-bit value
      */
     @SafeVarargs
     public static void forSome16bitBinaryFirstSatisfying(Predicate<Integer> predicate,
                                                          BiConsumer<Integer, Integer>... runners) {
-        if (randomTests == 0) {
-            return;
-        }
-        int[] matchingValues = matching16BitValues(predicate, "First");
-        Random random = new Random();
-        for (int i = 0; i < randomTests; i++) {
-            for (BiConsumer<Integer, Integer> runner : runners) {
-                int first = matchingValues[random.nextInt(matchingValues.length)];
-                runner.accept(first, random.nextInt(MAX_16BIT_VALUE + 1));
-            }
-        }
+        forSome16bitBinaryBothSatisfying(predicate, second -> true, runners);
     }
 
     /**
@@ -307,14 +285,7 @@ public class Generator {
         }
         int[] firstValues = matching16BitValues(firstP, "First");
         int[] secondValues = matching16BitValues(secondP, "Second");
-        Random random = new Random();
-        for (int i = 0; i < randomTests; i++) {
-            for (BiConsumer<Integer, Integer> runner : runners) {
-                int first = firstValues[random.nextInt(firstValues.length)];
-                int second = secondValues[random.nextInt(secondValues.length)];
-                runner.accept(first, second);
-            }
-        }
+        repeatRandomly(runners, runner -> runner.accept(randomOf(firstValues), randomOf(secondValues)));
     }
 
     /**
@@ -327,13 +298,11 @@ public class Generator {
     @SafeVarargs
     public static void forAll16bitBinaryBothSatisfying(Predicate<Integer> firstP, Predicate<Integer> secondP,
                                                        BiConsumer<Integer, Integer>... runners) {
-        for (int i = 0; i < 65536; i++) {
+        for (int i = 0; i <= MAX_16BIT_VALUE; i++) {
             if (firstP.test(i)) {
-                for (int j = 0; j < 65536; j++) {
+                for (int j = 0; j <= MAX_16BIT_VALUE; j++) {
                     if (secondP.test(j)) {
-                        for (BiConsumer<Integer, Integer> runner : runners) {
-                            runner.accept(i, j);
-                        }
+                        forGivenOperandsAndSingleRun(i, j, runners);
                     }
                 }
             }
@@ -347,10 +316,8 @@ public class Generator {
      */
     @SafeVarargs
     public static void forAll16bitBinaryWhichEqual(BiConsumer<Integer, Integer>... runners) {
-        for (int i = 0; i < 65536; i++) {
-            for (BiConsumer<Integer, Integer> runner : runners) {
-                runner.accept(i, i);
-            }
+        for (int i = 0; i <= MAX_16BIT_VALUE; i++) {
+            forGivenOperandsAndSingleRun(i, runners);
         }
     }
 
@@ -362,13 +329,7 @@ public class Generator {
      */
     @SafeVarargs
     public static void forSome16bitBinaryWhichEqual(BiConsumer<Integer, Integer>... runners) {
-        Random random = new Random();
-        for (int i = 0; i < randomTests; i++) {
-            for (BiConsumer<Integer, Integer> runner : runners) {
-                int k = random.nextInt(MAX_16BIT_VALUE + 1);
-                runner.accept(k, k);
-            }
-        }
+        repeatRandomly(runners, runner -> forGivenOperandsAndSingleRun(randomWordFrom(0), runner));
     }
 
     /**
@@ -378,10 +339,8 @@ public class Generator {
      */
     @SafeVarargs
     public static void forAll8bitUnary(BiConsumer<Byte, Byte>... runners) {
-        for (int i = 0; i < 256; i++) {
-            for (BiConsumer<Byte, Byte> runner : runners) {
-                runner.accept((byte) i, (byte) 0);
-            }
+        for (int i = 0; i <= MAX_8BIT_VALUE; i++) {
+            forGivenOperandsAndSingleRun((byte) i, (byte) 0, runners);
         }
     }
 
@@ -393,13 +352,7 @@ public class Generator {
      */
     @SafeVarargs
     public static void forSome8bitUnary(BiConsumer<Byte, Byte>... runners) {
-        Random random = new Random();
-        for (int i = 0; i < randomTests; i++) {
-            for (BiConsumer<Byte, Byte> runner : runners) {
-                int k = random.nextInt(256);
-                runner.accept((byte) k, (byte) 0);
-            }
-        }
+        repeatRandomly(runners, runner -> runner.accept(randomByte(), (byte) 0));
     }
 
     /**
@@ -424,13 +377,7 @@ public class Generator {
     @SafeVarargs
     public static void forSome16bitUnary(int firstStartFrom, BiConsumer<Integer, Integer>... runners) {
         validate16BitStart(firstStartFrom, "First");
-        Random random = new Random();
-        for (int i = 0; i < randomTests; i++) {
-            for (BiConsumer<Integer, Integer> runner : runners) {
-                int first = random16BitFrom(random, firstStartFrom);
-                runner.accept(first, 0);
-            }
-        }
+        repeatRandomly(runners, runner -> runner.accept(randomWordFrom(firstStartFrom), 0));
     }
 
     /**
@@ -444,11 +391,8 @@ public class Generator {
     @SafeVarargs
     public static void forAll16bitUnary(int firstStartFrom, BiConsumer<Integer, Integer>... runners) {
         validate16BitStart(firstStartFrom, "First");
-
         for (int i = firstStartFrom; i <= MAX_16BIT_VALUE; i++) {
-            for (BiConsumer<Integer, Integer> runner : runners) {
-                runner.accept(i, 0);
-            }
+            forGivenOperandsAndSingleRun(i, 0, runners);
         }
     }
 
@@ -461,9 +405,7 @@ public class Generator {
      */
     @SafeVarargs
     public static <T extends Number> void forGivenOperandsAndSingleRun(T operand, BiConsumer<T, T>... runners) {
-        for (BiConsumer<T, T> runner : runners) {
-            runner.accept(operand, operand);
-        }
+        forGivenOperandsAndSingleRun(operand, operand, runners);
     }
 
     /**

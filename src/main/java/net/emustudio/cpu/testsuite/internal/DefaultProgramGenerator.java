@@ -1,10 +1,10 @@
 /* SPDX-FileCopyrightText: 2017-2026 Peter Jakubčo
    SPDX-License-Identifier: GPL-3.0-or-later */
-package net.emustudio.cpu.testsuite.injectors.internal;
+package net.emustudio.cpu.testsuite.internal;
 
-import net.emustudio.cpu.testsuite.internal.WordLayout;
-import net.jcip.annotations.NotThreadSafe;
+import net.emustudio.cpu.testsuite.CpuRunner;
 
+import javax.annotation.concurrent.NotThreadSafe;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -33,7 +33,7 @@ public class DefaultProgramGenerator<TOperand extends Number> {
      * @param opcodes the opcode bytes to add
      */
     public void addOpcodes(int... opcodes) {
-        this.opcodes.addAll(intArrayToList(opcodes));
+        append(this.opcodes, opcodes);
     }
 
     /**
@@ -42,15 +42,29 @@ public class DefaultProgramGenerator<TOperand extends Number> {
      * @param opcodes the opcode bytes to add after operands
      */
     public void addOpcodesAfterOperands(int... opcodes) {
-        this.opcodesAfterOperand.addAll(intArrayToList(opcodes));
+        append(this.opcodesAfterOperand, opcodes);
     }
 
-    private static List<Short> intArrayToList(int... things) {
-        List<Short> tmpList = new ArrayList<>();
-        for (int thing : things) {
-            tmpList.add((short)thing);
+    private static void append(List<Short> target, int... opcodes) {
+        for (int opcode : opcodes) {
+            target.add((short) opcode);
         }
-        return tmpList;
+    }
+
+    /**
+     * Generates the program, loads it into the CPU runner and makes sure every operand can be used as an address
+     * of a two-byte value.
+     *
+     * @param cpuRunner the CPU runner instance
+     * @param operands the operand values (Byte or Integer) for this program
+     * @throws IllegalStateException if operand type is not Byte or Integer
+     */
+    @SafeVarargs
+    public final void inject(CpuRunner<?> cpuRunner, TOperand... operands) {
+        cpuRunner.setProgram(generate(cpuRunner.getWordReadingStrategy(), operands));
+        for (TOperand operand : operands) {
+            cpuRunner.ensureProgramSize(requiredMemorySize(operand));
+        }
     }
 
     /**
@@ -80,16 +94,9 @@ public class DefaultProgramGenerator<TOperand extends Number> {
         return program;
     }
 
-    /**
-     * Returns the memory length needed when an operand addresses a two-byte value.
-     * Byte addresses are unsigned; Integer addresses use their low 16 bits.
-     *
-     * @param operand the operand used as an address
-     * @return minimum memory length covering both addressed bytes
-     */
-    public static int requiredMemorySize(Number operand) {
-        int mask = operand instanceof Byte ? 0xFF : 0xFFFF;
-        return (operand.intValue() & mask) + 2;
+    // Covers both bytes of a word at the operand's address; Integer addresses use their low 16 bits.
+    private static int requiredMemorySize(Number operand) {
+        return (Utils.toAddress(operand) & 0xFFFF) + 2;
     }
 
     /**

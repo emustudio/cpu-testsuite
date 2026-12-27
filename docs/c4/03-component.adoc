@@ -28,7 +28,7 @@ Container_Boundary(lib, "CPU Test Suite Library") {
     Component(cpuverifier, "CpuVerifier", "Abstract adapter", "Asserts flags & memory bytes/words. Implemented per CPU")
     Component(flagscheck, "FlagsCheck", "Abstract builder", "Declarative expected-flags computation from operands & result")
 
-    Component(injectors, "Injectors", "Java package", "Prepare CPU state before the step: NoOperInstr, OneOperInstr, TwoOperInstr, MemoryByte / MemoryWord / MemoryAddress, MemoryExpand, DefaultProgramGenerator (TwoOperInjector SPI)")
+    Component(injectors, "Injectors", "Java package", "Prepare CPU state before the step: NoOperInstr, OneOperInstr, TwoOperInstr, MemoryByte / MemoryWord / MemoryAddress, MemoryExpand (TwoOperInjector SPI)")
     Component(verifiers, "Verifiers", "Java package", "Check state after the step: FlagsVerifier, MemoryVerifier")
     ComponentDb(memory, "Memory Stubs", "In-memory MemoryContext", "MemoryStub SPI + ByteMemoryStub / ShortMemoryStub used as the CPU's memory during tests")
 }
@@ -106,7 +106,7 @@ Rel(cpuverifier, junit, "assertEquals")
 | *Injectors* (`injectors` package)
 | Building blocks that prepare CPU state before the step. Instruction injectors
   (`NoOperInstr`, `OneOperInstr`, `TwoOperInstr`) assemble opcodes and operands into a
-  program via `DefaultProgramGenerator`; memory injectors (`MemoryByte`, `MemoryWord`,
+  program via the internal `DefaultProgramGenerator`; memory injectors (`MemoryByte`, `MemoryWord`,
   `MemoryAddress`, `MemoryExpand`) seed data memory. `TwoOperInjector` is the SPI.
 
 | *Verifiers* (`verifiers` package)

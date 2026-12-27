@@ -2,18 +2,20 @@
    SPDX-License-Identifier: GPL-3.0-or-later */
 package net.emustudio.cpu.testsuite;
 
-import net.emustudio.cpu.testsuite.verifiers.FlagsVerifier;
-import net.emustudio.cpu.testsuite.verifiers.MemoryVerifier;
 import net.emustudio.cpu.testsuite.injectors.MemoryAddress;
 import net.emustudio.cpu.testsuite.injectors.MemoryByte;
 import net.emustudio.cpu.testsuite.injectors.MemoryWord;
 import net.emustudio.cpu.testsuite.injectors.NoOperInstr;
 import net.emustudio.cpu.testsuite.injectors.OneOperInstr;
 import net.emustudio.cpu.testsuite.injectors.TwoOperInstr;
-import net.jcip.annotations.NotThreadSafe;
+import net.emustudio.cpu.testsuite.internal.Utils;
+import net.emustudio.cpu.testsuite.verifiers.FlagsVerifier;
+import net.emustudio.cpu.testsuite.verifiers.MemoryVerifier;
 
+import javax.annotation.concurrent.NotThreadSafe;
 import java.util.Objects;
 import java.util.Random;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.Function;
 
@@ -47,7 +49,7 @@ import java.util.function.Function;
  * @param <TCpuRunner> the CPU runner type
  * @param <TCpuVerifier> the CPU verifier type
  */
-@SuppressWarnings({"unused", "unchecked"})
+@SuppressWarnings("unused")
 @NotThreadSafe
 public abstract class TestBuilder<TOperand extends Number,
         TTestBuilder extends TestBuilder<TOperand, TTestBuilder, TCpuRunner, TCpuVerifier>,
@@ -77,6 +79,11 @@ public abstract class TestBuilder<TOperand extends Number,
         this.runner = new TestRunner<>(cpuRunner);
     }
 
+    @SuppressWarnings("unchecked")
+    private TTestBuilder self() {
+        return (TTestBuilder) this;
+    }
+
     /**
      * Clears all verifiers from the test runner.
      *
@@ -84,7 +91,7 @@ public abstract class TestBuilder<TOperand extends Number,
      */
     public TTestBuilder clearAllVerifiers() {
         runner.clearAllVerifiers();
-        return (TTestBuilder) this;
+        return self();
     }
 
     /**
@@ -93,9 +100,10 @@ public abstract class TestBuilder<TOperand extends Number,
      * @param verifiers the verifier consumers to execute after test completion
      * @return this test builder instance for method chaining
      */
+    @SuppressWarnings("unchecked")
     public TTestBuilder verifyAll(Consumer<RunnerContext<TOperand>>... verifiers) {
         runner.verifyAfterTest(verifiers);
-        return (TTestBuilder) this;
+        return self();
     }
 
     /**
@@ -107,8 +115,8 @@ public abstract class TestBuilder<TOperand extends Number,
      */
     public TTestBuilder registerIsRandom(int register, int maxValue) {
         Random random = new Random();
-        runner.injectFirst((tmpRunner, argument) -> cpuRunner.setRegister(register, random.nextInt(maxValue + 1)));
-        return (TTestBuilder) this;
+        runner.injectFirst((tmpRunner, argument) -> tmpRunner.setRegister(register, random.nextInt(maxValue + 1)));
+        return self();
     }
 
     /**
@@ -121,7 +129,7 @@ public abstract class TestBuilder<TOperand extends Number,
         runner.injectTwoOperands((runner, first, second) ->
                 System.out.printf("REG_%d=%x%n", register, runner.getRegisters().get(register))
         );
-        return (TTestBuilder) this;
+        return self();
     }
 
     /**
@@ -133,7 +141,7 @@ public abstract class TestBuilder<TOperand extends Number,
         runner.injectTwoOperands((runner, first, second) ->
                 System.out.printf("first=%x, second=%x%n", first, second)
         );
-        return (TTestBuilder) this;
+        return self();
     }
 
     /**
@@ -143,7 +151,7 @@ public abstract class TestBuilder<TOperand extends Number,
      */
     public TTestBuilder printInjectingProcess() {
         runner.printInjectingProcess();
-        return (TTestBuilder) this;
+        return self();
     }
 
     /**
@@ -155,7 +163,7 @@ public abstract class TestBuilder<TOperand extends Number,
      */
     public TTestBuilder verifyFlags(FlagsCheck<TOperand, ?> flagsCheck, Function<RunnerContext<TOperand>, Integer> operator) {
         runner.verifyAfterTest(new FlagsVerifier<>(cpuVerifier, operator, flagsCheck));
-        return (TTestBuilder) this;
+        return self();
     }
 
     /**
@@ -179,7 +187,7 @@ public abstract class TestBuilder<TOperand extends Number,
     public TTestBuilder verifyWord(Function<RunnerContext<TOperand>, Integer> addressOperator,
                                    Function<RunnerContext<TOperand>, Integer> operator) {
         runner.verifyAfterTest(new MemoryVerifier<>(cpuVerifier::checkMemoryTwoBytes, operator, addressOperator));
-        return (TTestBuilder) this;
+        return self();
     }
 
     /**
@@ -192,7 +200,7 @@ public abstract class TestBuilder<TOperand extends Number,
     public TTestBuilder verifyByte(Function<RunnerContext<TOperand>, Integer> addressOperator,
                                    Function<RunnerContext<TOperand>, Integer> operator) {
         runner.verifyAfterTest(new MemoryVerifier<>(cpuVerifier::checkMemoryByte, operator, addressOperator));
-        return (TTestBuilder) this;
+        return self();
     }
 
     /**
@@ -203,7 +211,7 @@ public abstract class TestBuilder<TOperand extends Number,
      */
     public TTestBuilder keepCurrentInjectorsAfterRun() {
         runner.keepCurrentInjectorsAfterClear();
-        return (TTestBuilder) this;
+        return self();
     }
 
     /**
@@ -214,7 +222,7 @@ public abstract class TestBuilder<TOperand extends Number,
      */
     public TTestBuilder keepCurrentVerifiersAfterRun() {
         runner.keepCurrentVerifiersAfterClear();
-        return (TTestBuilder) this;
+        return self();
     }
 
     /**
@@ -225,7 +233,7 @@ public abstract class TestBuilder<TOperand extends Number,
      */
     public TTestBuilder firstIsMemoryByteAt(int address) {
         runner.injectFirst(new MemoryByte<>(address));
-        return (TTestBuilder) this;
+        return self();
     }
 
     /**
@@ -236,7 +244,7 @@ public abstract class TestBuilder<TOperand extends Number,
      */
     public TTestBuilder secondIsMemoryByteAt(int address) {
         runner.injectSecond(new MemoryByte<>(address));
-        return (TTestBuilder) this;
+        return self();
     }
 
     /**
@@ -247,7 +255,7 @@ public abstract class TestBuilder<TOperand extends Number,
      */
     public TTestBuilder firstIsMemoryWordAt(int address) {
         runner.injectFirst(new MemoryWord<>(address));
-        return (TTestBuilder) this;
+        return self();
     }
 
     /**
@@ -256,10 +264,9 @@ public abstract class TestBuilder<TOperand extends Number,
      * @param address the memory address to read the word from
      * @return this test builder instance for method chaining
      */
-    @SuppressWarnings("unused")
     public TTestBuilder secondIsMemoryWordAt(int address) {
         runner.injectSecond(new MemoryWord<>(address));
-        return (TTestBuilder) this;
+        return self();
     }
 
     /**
@@ -270,7 +277,7 @@ public abstract class TestBuilder<TOperand extends Number,
      */
     public TTestBuilder firstIsMemoryAddressByte(int value) {
         runner.injectFirst(new MemoryAddress<>((byte) value));
-        return (TTestBuilder) this;
+        return self();
     }
 
     /**
@@ -281,7 +288,7 @@ public abstract class TestBuilder<TOperand extends Number,
      */
     public TTestBuilder secondIsMemoryAddressByte(int value) {
         runner.injectSecond(new MemoryAddress<>((byte) value));
-        return (TTestBuilder) this;
+        return self();
     }
 
     /**
@@ -292,7 +299,7 @@ public abstract class TestBuilder<TOperand extends Number,
      */
     public TTestBuilder firstIsMemoryAddressWord(int value) {
         runner.injectFirst(new MemoryAddress<>(value));
-        return (TTestBuilder) this;
+        return self();
     }
 
     /**
@@ -303,7 +310,7 @@ public abstract class TestBuilder<TOperand extends Number,
      */
     public TTestBuilder secondIsMemoryAddressWord(int value) {
         runner.injectSecond(new MemoryAddress<>(value));
-        return (TTestBuilder) this;
+        return self();
     }
 
     /**
@@ -312,9 +319,8 @@ public abstract class TestBuilder<TOperand extends Number,
      * @return this test builder instance for method chaining
      */
     public TTestBuilder firstIsAddressAndSecondIsMemoryWord() {
-        runner.injectTwoOperands((runner, first, second) ->
-            writeWordToAddress(runner, toAddress(first), second.intValue()));
-        return (TTestBuilder) this;
+        runner.injectTwoOperands(this::writeWord);
+        return self();
     }
 
     /**
@@ -323,9 +329,8 @@ public abstract class TestBuilder<TOperand extends Number,
      * @return this test builder instance for method chaining
      */
     public TTestBuilder secondIsAddressAndFirstIsMemoryWord() {
-        runner.injectTwoOperands((runner, first, second) ->
-            writeWordToAddress(runner, toAddress(second), first.intValue()));
-        return (TTestBuilder) this;
+        runner.injectTwoOperands((tmpRunner, first, second) -> writeWord(tmpRunner, second, first));
+        return self();
     }
 
     /**
@@ -334,9 +339,8 @@ public abstract class TestBuilder<TOperand extends Number,
      * @return this test builder instance for method chaining
      */
     public TTestBuilder firstIsAddressAndSecondIsMemoryByte() {
-        runner.injectTwoOperands((runner, first, second) ->
-            writeByteToAddress(runner, toAddress(first), second.intValue()));
-        return (TTestBuilder) this;
+        runner.injectTwoOperands(this::writeByte);
+        return self();
     }
 
     /**
@@ -345,23 +349,22 @@ public abstract class TestBuilder<TOperand extends Number,
      * @return this test builder instance for method chaining
      */
     public TTestBuilder secondIsAddressAndFirstIsMemoryByte() {
-        runner.injectTwoOperands((runner, first, second) ->
-            writeByteToAddress(runner, toAddress(second), first.intValue()));
-        return (TTestBuilder) this;
+        runner.injectTwoOperands((tmpRunner, first, second) -> writeByte(tmpRunner, second, first));
+        return self();
     }
 
-    private int toAddress(TOperand operand) {
-        return operand instanceof Byte ? Byte.toUnsignedInt(operand.byteValue()) : operand.intValue();
+    private void writeWord(TCpuRunner tmpRunner, TOperand address, TOperand value) {
+        tmpRunner.setWord(ensureMemoryAt(tmpRunner, address), value.intValue());
     }
 
-    private void writeWordToAddress(TCpuRunner runner, int address, int value) {
-        runner.ensureProgramSize(address + 4);
-        runner.setWord(address, value);
+    private void writeByte(TCpuRunner tmpRunner, TOperand address, TOperand value) {
+        tmpRunner.setByte(ensureMemoryAt(tmpRunner, address), value.intValue());
     }
 
-    private void writeByteToAddress(TCpuRunner runner, int address, int value) {
-        runner.ensureProgramSize(address + 4);
-        runner.setByte(address, value & 0xFF);
+    private int ensureMemoryAt(TCpuRunner tmpRunner, TOperand operand) {
+        int address = Utils.toAddress(operand);
+        tmpRunner.ensureProgramSize(address + 4);
+        return address;
     }
 
     /**
@@ -372,7 +375,7 @@ public abstract class TestBuilder<TOperand extends Number,
      */
     public TTestBuilder setFlags(int flags) {
         runner.injectFirst((tmpRunner, argument) -> tmpRunner.setFlags(flags));
-        return (TTestBuilder) this;
+        return self();
     }
 
     /**
@@ -383,7 +386,7 @@ public abstract class TestBuilder<TOperand extends Number,
      */
     public TTestBuilder expandMemory(Function<Number, Integer> address) {
         runner.injectFirst((tmpRunner, argument) -> tmpRunner.ensureProgramSize(address.apply(argument)));
-        return (TTestBuilder) this;
+        return self();
     }
 
     /**
@@ -424,10 +427,8 @@ public abstract class TestBuilder<TOperand extends Number,
      * @return the test runner for this execution
      */
     public TestRunner<TCpuRunner, TOperand> runWithFirst8bitOperandWithOpcodeAfter(int opcodeAfterOperand, int... instruction) {
-        return prepareTest().injectFirst((tmpRunner, first) ->
-                new OneOperInstr<TCpuRunner, Byte>(instruction)
-                        .placeOpcodesAfterOperand(opcodeAfterOperand)
-                        .accept(cpuRunner, first.byteValue())
+        return runWithFirstAsByte(
+                new OneOperInstr<TCpuRunner, Byte>(instruction).placeOpcodesAfterOperand(opcodeAfterOperand)
         );
     }
 
@@ -438,9 +439,7 @@ public abstract class TestBuilder<TOperand extends Number,
      * @return the test runner for this execution
      */
     public TestRunner<TCpuRunner, TOperand> runWithFirst8bitOperand(int... instruction) {
-        return prepareTest().injectFirst((tmpRunner, first) ->
-                new OneOperInstr<TCpuRunner, Byte>(instruction).accept(tmpRunner, first.byteValue())
-        );
+        return runWithFirstAsByte(new OneOperInstr<>(instruction));
     }
 
     /**
@@ -450,10 +449,8 @@ public abstract class TestBuilder<TOperand extends Number,
      * @return the test runner for this execution
      */
     public TestRunner<TCpuRunner, TOperand> runWithFirst8bitOperandTwoTimes(int... instruction) {
-        return prepareTest().injectFirst((tmpRunner, first) ->
-                new TwoOperInstr<TCpuRunner, Byte>(instruction)
-                        .inject(tmpRunner, first.byteValue(), first.byteValue())
-        );
+        TwoOperInstr<TCpuRunner, Byte> injector = new TwoOperInstr<>(instruction);
+        return runWithFirstAsByte((tmpRunner, first) -> injector.inject(tmpRunner, first, first));
     }
 
     /**
@@ -467,6 +464,10 @@ public abstract class TestBuilder<TOperand extends Number,
         return prepareTest().injectTwoOperands(
                 new TwoOperInstr<TCpuRunner, TOperand>(instruction).placeOpcodesAfterOperands(opcodeAfter)
         );
+    }
+
+    private TestRunner<TCpuRunner, TOperand> runWithFirstAsByte(BiConsumer<TCpuRunner, Byte> injector) {
+        return prepareTest().injectFirst((tmpRunner, first) -> injector.accept(tmpRunner, first.byteValue()));
     }
 
     private TestRunner<TCpuRunner, TOperand> prepareTest() {

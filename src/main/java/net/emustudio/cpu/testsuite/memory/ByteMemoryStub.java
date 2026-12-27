@@ -3,7 +3,8 @@
 package net.emustudio.cpu.testsuite.memory;
 
 import net.emustudio.emulib.Numbers;
-import net.jcip.annotations.NotThreadSafe;
+
+import javax.annotation.concurrent.NotThreadSafe;
 
 /** Byte-cell memory context for CPU tests. */
 @SuppressWarnings("unused")

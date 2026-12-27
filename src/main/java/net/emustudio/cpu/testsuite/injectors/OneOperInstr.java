@@ -3,9 +3,9 @@
 package net.emustudio.cpu.testsuite.injectors;
 
 import net.emustudio.cpu.testsuite.CpuRunner;
-import net.emustudio.cpu.testsuite.injectors.internal.DefaultProgramGenerator;
-import net.jcip.annotations.NotThreadSafe;
+import net.emustudio.cpu.testsuite.internal.DefaultProgramGenerator;
 
+import javax.annotation.concurrent.NotThreadSafe;
 import java.util.function.BiConsumer;
 
 /**
@@ -66,8 +66,7 @@ public class OneOperInstr<TCpuRunner extends CpuRunner<?>, TOperand extends Numb
 
     @Override
     public void accept(TCpuRunner cpuRunner, TOperand operand) {
-        cpuRunner.setProgram(strategy.generate(cpuRunner.getWordReadingStrategy(), operand));
-        cpuRunner.ensureProgramSize(DefaultProgramGenerator.requiredMemorySize(operand));
+        strategy.inject(cpuRunner, operand);
     }
 
     @Override

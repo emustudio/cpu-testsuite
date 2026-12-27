@@ -20,6 +20,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
+import java.util.stream.Collectors;
 
 import static org.junit.Assert.*;
 import static org.mockito.Mockito.*;
@@ -361,6 +362,46 @@ public class TestRunnerTest {
 
         String message = new String(output.toByteArray(), StandardCharsets.UTF_8);
         assertTrue(message.startsWith("Injecting (first,second)=(b,16) (to "));
+    }
+
+    @Test
+    public void testPrintInjectingProcessDescribesEachInjectorKind() {
+        ByteArrayOutputStream output = new ByteArrayOutputStream();
+        PrintStream originalOut = System.out;
+        testRunner.printInjectingProcess();
+        testRunner.injectNoOperand(new Consumer<>() {
+            @Override
+            public void accept(SimpleCpuRunner runner) {
+            }
+
+            @Override
+            public String toString() {
+                return "100%";
+            }
+        });
+        BiConsumer<SimpleCpuRunner, Integer> oneOperand = new BiConsumer<>() {
+            @Override
+            public void accept(SimpleCpuRunner runner, Integer operand) {
+            }
+
+            @Override
+            public String toString() {
+                return "one";
+            }
+        };
+        testRunner.injectFirst(oneOperand);
+        testRunner.injectSecond(oneOperand);
+
+        try {
+            System.setOut(new PrintStream(output));
+            testRunner.accept(11, 22);
+        } finally {
+            System.setOut(originalOut);
+        }
+
+        assertEquals(
+                List.of("Injecting  (to 100%)", "Injecting first=b (to one)", "Injecting second=16 (to one)"),
+                new String(output.toByteArray(), StandardCharsets.UTF_8).lines().collect(Collectors.toList()));
     }
 
     @Test

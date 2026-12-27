@@ -28,7 +28,7 @@ repositories {
 
 dependencies {
   implementation "net.emustudio:emulib:${emuLibFull}"
-  implementation 'net.jcip:jcip-annotations:1.0'
+  compileOnly 'com.google.code.findbugs:jsr305:3.0.2'
   compileOnly 'junit:junit:4.13.2'
 
   testImplementation 'junit:junit:4.13.2'

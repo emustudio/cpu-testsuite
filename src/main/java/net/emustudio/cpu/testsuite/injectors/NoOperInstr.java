@@ -3,9 +3,9 @@
 package net.emustudio.cpu.testsuite.injectors;
 
 import net.emustudio.cpu.testsuite.CpuRunner;
-import net.emustudio.cpu.testsuite.injectors.internal.DefaultProgramGenerator;
-import net.jcip.annotations.NotThreadSafe;
+import net.emustudio.cpu.testsuite.internal.DefaultProgramGenerator;
 
+import javax.annotation.concurrent.NotThreadSafe;
 import java.util.function.Consumer;
 
 /**
@@ -19,7 +19,7 @@ import java.util.function.Consumer;
  */
 @NotThreadSafe
 public class NoOperInstr<TCpuRunner extends CpuRunner<?>> implements Consumer<TCpuRunner> {
-    private final DefaultProgramGenerator<?> strategy = new DefaultProgramGenerator<>();
+    private final DefaultProgramGenerator<Number> strategy = new DefaultProgramGenerator<>();
 
     /**
      * Creates instruction with no operands injector.
@@ -37,7 +37,7 @@ public class NoOperInstr<TCpuRunner extends CpuRunner<?>> implements Consumer<TC
      */
     @Override
     public void accept(TCpuRunner cpuRunner) {
-        cpuRunner.setProgram(strategy.generate(cpuRunner.getWordReadingStrategy()));
+        strategy.inject(cpuRunner);
     }
 
     /**

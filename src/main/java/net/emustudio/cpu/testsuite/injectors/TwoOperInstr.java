@@ -3,8 +3,9 @@
 package net.emustudio.cpu.testsuite.injectors;
 
 import net.emustudio.cpu.testsuite.CpuRunner;
-import net.emustudio.cpu.testsuite.injectors.internal.DefaultProgramGenerator;
-import net.jcip.annotations.NotThreadSafe;
+import net.emustudio.cpu.testsuite.internal.DefaultProgramGenerator;
+
+import javax.annotation.concurrent.NotThreadSafe;
 
 /**
  * Instruction with two operands.
@@ -64,9 +65,7 @@ public class TwoOperInstr<TCpuRunner extends CpuRunner<?>, TOperand extends Numb
 
     @Override
     public void inject(TCpuRunner cpuRunner, TOperand first, TOperand second) {
-        cpuRunner.setProgram(strategy.generate(cpuRunner.getWordReadingStrategy(), first, second));
-        cpuRunner.ensureProgramSize(Math.max(DefaultProgramGenerator.requiredMemorySize(first),
-                DefaultProgramGenerator.requiredMemorySize(second)));
+        strategy.inject(cpuRunner, first, second);
     }
 
     @Override

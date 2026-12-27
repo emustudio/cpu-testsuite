@@ -1,6 +1,6 @@
 /* SPDX-FileCopyrightText: 2017-2026 Peter Jakubčo
    SPDX-License-Identifier: GPL-3.0-or-later */
-package net.emustudio.cpu.testsuite.injectors.internal;
+package net.emustudio.cpu.testsuite.internal;
 
 import org.junit.Test;
 

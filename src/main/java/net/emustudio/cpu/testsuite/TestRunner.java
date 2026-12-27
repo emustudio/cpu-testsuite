@@ -3,8 +3,8 @@
 package net.emustudio.cpu.testsuite;
 
 import net.emustudio.cpu.testsuite.injectors.TwoOperInjector;
-import net.jcip.annotations.NotThreadSafe;
 
+import javax.annotation.concurrent.NotThreadSafe;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -94,7 +94,7 @@ public class TestRunner<TCpuRunner extends CpuRunner<?>, TOperand extends Number
     public final TestRunner<TCpuRunner, TOperand> injectNoOperand(Consumer<TCpuRunner>... injectors) {
         for (Consumer<TCpuRunner> injector : injectors) {
             this.injectors.add((cpuRunner, first, second) -> {
-                printInjectionIfEnabled("", injector);
+                printInjection(injector, "");
                 injector.accept(cpuRunner);
             });
         }
@@ -113,7 +113,7 @@ public class TestRunner<TCpuRunner extends CpuRunner<?>, TOperand extends Number
     public final TestRunner<TCpuRunner, TOperand> injectFirst(BiConsumer<TCpuRunner, TOperand>... injectors) {
         for (BiConsumer<TCpuRunner, TOperand> injector : injectors) {
             this.injectors.add((cpuRunner, first, second) -> {
-                printInjectionIfEnabled("first", first, injector);
+                printInjection(injector, "first=%x", first);
                 injector.accept(cpuRunner, first);
             });
         }
@@ -132,7 +132,7 @@ public class TestRunner<TCpuRunner extends CpuRunner<?>, TOperand extends Number
     public final TestRunner<TCpuRunner, TOperand> injectSecond(BiConsumer<TCpuRunner, TOperand>... injectors) {
         for (BiConsumer<TCpuRunner, TOperand> injector : injectors) {
             this.injectors.add((cpuRunner, first, second) -> {
-                printInjectionIfEnabled("second", second, injector);
+                printInjection(injector, "second=%x", second);
                 injector.accept(cpuRunner, second);
             });
         }
@@ -152,7 +152,7 @@ public class TestRunner<TCpuRunner extends CpuRunner<?>, TOperand extends Number
     public final TestRunner<TCpuRunner, TOperand> injectTwoOperands(TwoOperInjector<TCpuRunner, TOperand>... injectors) {
         for (TwoOperInjector<TCpuRunner, TOperand> injector : injectors) {
             this.injectors.add((cpuRunner, first, second) -> {
-                printInjectionIfEnabled("(first,second)", first, second, injector);
+                printInjection(injector, "(first,second)=(%x,%x)", first, second);
                 injector.inject(cpuRunner, first, second);
             });
         }
@@ -186,18 +186,9 @@ public class TestRunner<TCpuRunner extends CpuRunner<?>, TOperand extends Number
         verifiersToKeep.clear();
     }
 
-    private void printInjectionIfEnabled(String formatString, Object... arguments) {
+    private void printInjection(Object injector, String operandsFormat, Object... operands) {
         if (printInjectingProcess) {
-            String argumentFormat = "";
-            if (arguments.length > 2) {
-                argumentFormat = "=(%x,%x)";
-            } else if (arguments.length > 1) {
-                argumentFormat = "=%x";
-            }
-            if (arguments.length > 0) {
-                argumentFormat += " (to %s)";
-            }
-            System.out.println(String.format("Injecting " + formatString + argumentFormat, arguments));
+            System.out.printf("Injecting %s (to %s)%n", String.format(operandsFormat, operands), injector);
         }
     }
 
@@ -265,16 +256,13 @@ public class TestRunner<TCpuRunner extends CpuRunner<?>, TOperand extends Number
     public TestRunner<TCpuRunner, TOperand> clone() {
         TestRunner<TCpuRunner, TOperand> runner = new TestRunner<>(cpuRunner);
         runner.flagsBefore = flagsBefore;
+        runner.printInjectingProcess = printInjectingProcess;
 
         runner.injectors.addAll(this.injectors);
         runner.injectorsToKeep.addAll(this.injectorsToKeep);
 
-        runner.verifiersToKeep.addAll(this.verifiersToKeep);
         runner.verifiers.addAll(this.verifiers);
-
-        if (printInjectingProcess) {
-            runner.printInjectingProcess();
-        }
+        runner.verifiersToKeep.addAll(this.verifiersToKeep);
 
         return runner;
     }

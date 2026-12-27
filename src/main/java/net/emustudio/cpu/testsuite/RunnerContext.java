@@ -2,9 +2,9 @@
    SPDX-License-Identifier: GPL-3.0-or-later */
 package net.emustudio.cpu.testsuite;
 
-import net.emustudio.cpu.testsuite.injectors.internal.Utils;
-import net.jcip.annotations.Immutable;
+import net.emustudio.cpu.testsuite.internal.Utils;
 
+import javax.annotation.concurrent.Immutable;
 import java.util.Collections;
 import java.util.List;
 
