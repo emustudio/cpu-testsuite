@@ -27,6 +27,7 @@ participant "CpuVerifier\n(adapter)" as CV
 G -> R : accept(first, second)
 activate R
 R -> CR : reset()
+note right of CR : CPU.reset(0)
 opt flags preserved from previous run
     R -> CR : setFlags(flagsBefore)
 end
@@ -36,6 +37,7 @@ loop for each registered injector
 end
 R -> C : new RunnerContext(first, second,\nflags, PC, SP, registers)
 R -> CR : step()
+note right of CR : CPU.step() returns the run state;\nit must equal the expected one
 R -> CR : getFlags()
 note right of R : saved as flagsBefore for the next run
 loop for each registered verifier
@@ -48,7 +50,9 @@ deactivate R
 ----
 
 The sequence maps to `TestRunner.accept`: reset, optional flag restore, run injectors, build
-the immutable `RunnerContext`, `step()`, save flags, then run verifiers. A verifier failure
+the immutable `RunnerContext`, `step()`, save flags, then run verifiers. `CpuRunner.reset()`
+calls `CPU.reset(0)`, which makes the CPU ready to step. `CpuRunner.step()` fails the test
+when the run state returned by `CPU.step()` differs from the expected one. A verifier failure
 throws an `AssertionError` that fails the enclosing JUnit test.
 
 == Static view — core types
@@ -67,6 +71,7 @@ hide empty members
 abstract class "CpuRunner<TCpu extends CPU>" as CpuRunner {
   +reset()
   +step()
+  +expectRunState(RunState)
   +setProgram(short...)
   +ensureProgramSize(int)
   +{abstract} getRegisters(): List<Integer>
@@ -88,7 +93,12 @@ class "TestRunner<CR, TOperand>" as TestRunner
 class "RunnerContext<TOperand>" as RunnerContext
 class "Generator" as Generator <<utility>>
 interface "TwoOperInjector<CR, TOperand>" as TwoOperInjector <<SPI>>
-interface "MemoryStub<T>" as MemoryStub <<SPI>>
+interface "MemoryStub<T>" as MemoryStub <<SPI>> {
+  +setMemory(short[])
+  +getSize(): int
+  +clear()
+  +getWordReadingStrategy(): int
+}
 
 TestBuilder o--> TestRunner : builds & configures
 TestBuilder ..> TwoOperInjector : registers injectors
@@ -119,6 +129,7 @@ end note
 * `RunnerContext` is immutable; injectors receive the `CpuRunner`, verifiers receive the
   `RunnerContext`.
 * `MemoryStub` extends emuLib's `MemoryContext`, so the CPU plug-in reads and writes memory
-  during the test exactly as it would at runtime.
+  during the test exactly as it would at runtime. The context has no size, so the stub
+  provides `getSize()` for `CpuRunner`.
 * `CpuRunner.ensureProgramSize` uses the CPU-reported address-space size as its minimum and
   preserves existing cells while growing the backing program.
