@@ -52,8 +52,10 @@ Rel(suite, junit, "Asserts with", "org.junit.Assert")
   implements the emuLib `CPU` interface and exposes registers, flags and memory access.
 
 | *emuLib*
-| Shared emuStudio plug-in API and runtime helpers. The suite depends on `CPU`,
-  `MemoryContext` and `Numbers`; the CPU plug-in implements the same API.
+| Shared emuStudio plug-in API and runtime helpers. The suite depends on `CPU`
+  (`net.emustudio.emulib.plugin.cpu`), `MemoryContext` and `AbstractMemoryContext`
+  (`net.emustudio.emulib.plugin.memory`) and `Numbers` (`net.emustudio.emulib.number`);
+  the CPU plug-in implements the same API.
 
 | *JUnit 4*
 | Executes the developer's test classes and provides the assertion primitives

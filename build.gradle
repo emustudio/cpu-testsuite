@@ -15,7 +15,7 @@ ext {
 }
 
 group 'net.emustudio'
-version '1.3.0-SNAPSHOT'
+version '2.0.0-SNAPSHOT'
 
 java {
   sourceCompatibility = JavaVersion.VERSION_11
@@ -33,6 +33,8 @@ dependencies {
 
   testImplementation 'junit:junit:4.13.2'
   testImplementation 'org.mockito:mockito-core:4.11.0'
+  // emuLib leaves logging to the application; its abstract classes need slf4j-api when they run
+  testRuntimeOnly 'org.slf4j:slf4j-api:2.0.17'
 }
 
 mavenPublishing {

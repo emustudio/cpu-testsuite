@@ -39,6 +39,6 @@ public class ByteMemoryStubTest extends MemoryStubContractTest<Byte> {
     public void shortCellsAreTruncatedToTheirLowByte() {
         memory.setMemory(new short[] {0x1234, (short) 0xABCD, -1});
         assertArrayEquals(cells(0x34, 0xCD, 0xFF), memory.read(0, 3));
-        assertEquals(Byte.class, memory.getCellTypeClass());
+        assertEquals(Byte.class, memory.getCellType());
     }
 }

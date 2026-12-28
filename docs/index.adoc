@@ -35,7 +35,7 @@ dependency by emuStudio CPU plug-ins.
 | Aspect | Value
 
 | Type | Java 11 library (JUnit 4 test framework)
-| Key dependency | emuLib (`CPU`, `MemoryContext`, `Numbers`)
+| Key dependency | emuLib 13 (`plugin.cpu.CPU`, `plugin.memory.MemoryContext`, `number.Numbers`)
 | Assertion backend | JUnit 4 (`org.junit.Assert`)
 | Root package | `net.emustudio.cpu.testsuite`
 | Extension points | `CpuRunner`, `CpuVerifier`, `FlagsCheck`, `TestBuilder`
@@ -49,6 +49,8 @@ The suite is applicable when the CPU plug-in satisfies these constraints:
 * Word injection and verification use the memory stub's configured byte order and optional per-byte bit reversal.
 * The CPU exposes a program counter and a stack pointer.
 * The CPU reports its address-space size through `CPU.getAddressSpaceSize()`.
+* `CPU.reset(0)` makes the CPU ready to execute from address 0, and `CPU.step()` returns the resulting run state, as in
+  a CPU extending `AbstractCPU`.
 * Instruction operands are `Byte` (8-bit) or `Integer` (16-bit).
 
 include::c4/01-system-context.adoc[leveloffset=+1]

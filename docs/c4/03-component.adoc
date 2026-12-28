@@ -57,7 +57,7 @@ Rel(verifiers, context, "Read expected inputs from")
 Rel(cpurunner, memory, "Reads/writes program & data")
 Rel(cpuverifier, memory, "Reads results from")
 Rel(cpurunner, emulib, "Wraps CPU / uses Numbers")
-Rel(memory, emulib, "Implements MemoryContext")
+Rel(memory, emulib, "Extends AbstractMemoryContext")
 Rel(cpuverifier, junit, "assertEquals")
 @enduml
 ----
@@ -92,8 +92,11 @@ Rel(cpuverifier, junit, "assertEquals")
 
 | *CpuRunner* (`CpuRunner<TCpu>`, abstract)
 | Adapter that wraps the CPU and a memory stub and exposes a uniform control surface:
-  `reset`, `setProgram`, `setByte`, `step`, register/flag accessors. Program memory grows
-  to at least `CPU.getAddressSpaceSize()`. Implemented per CPU.
+  `reset`, `setProgram`, `setByte`, `step`, register/flag accessors. `reset` calls
+  `CPU.reset(0)`; `step` calls `CPU.step()` and compares the returned run state with the
+  expected one (`expectRunState`). Program memory grows to at least
+  `CPU.getAddressSpaceSize()` and takes the current size from the memory stub.
+  Implemented per CPU.
 
 | *CpuVerifier* (`CpuVerifier`, abstract)
 | Adapter for assertions. Provides `checkMemoryByte` / `checkMemoryTwoBytes`; consumers add
@@ -115,8 +118,10 @@ Rel(cpuverifier, junit, "assertEquals")
   address, using the byte or word assertion supplied by `CpuVerifier`).
 
 | *Memory Stubs* (`memory` package)
-| In-memory `MemoryContext` implementations acting as the CPU's memory during tests.
-  `MemoryStub` is the SPI; `ByteMemoryStub` and `ShortMemoryStub` differ in cell width and
-  use the emuLib word-reading strategy supplied to their constructors. All word injectors
-  use that same layout.
+| In-memory `MemoryContext` implementations acting as the CPU's memory during tests. They
+  extend emuLib's `AbstractMemoryContext` and notify `MemoryListener`s about changed cells.
+  `MemoryStub` is the SPI; it adds `setMemory`, `getSize` and `clear`, which the context does
+  not have. `ByteMemoryStub` and `ShortMemoryStub` differ in cell width and use the emuLib
+  word-reading strategy supplied to their constructors. All word injectors use that same
+  layout.
 |===

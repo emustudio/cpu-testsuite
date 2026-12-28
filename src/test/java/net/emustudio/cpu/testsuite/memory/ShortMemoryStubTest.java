@@ -23,13 +23,13 @@ public class ShortMemoryStubTest extends MemoryStubContractTest<Short> {
     public void primitiveShortsPreserveTheEntireCell() {
         memory.setMemory(new short[] {0x1234, -1, Short.MIN_VALUE, Short.MAX_VALUE});
         assertArrayEquals(cells(0x1234, -1, -32768, 32767), memory.read(0, 4));
-        assertEquals(Short.class, memory.getCellTypeClass());
+        assertEquals(Short.class, memory.getCellType());
     }
 
     @Test
     public void writesPreserveAllSixteenBits() {
         memory.write(0, (short) 0xABCD);
-        memory.write(1, cells(0x1234, Short.MIN_VALUE, Short.MAX_VALUE), 3);
+        memory.write(1, cells(0x1234, Short.MIN_VALUE, Short.MAX_VALUE));
         assertArrayEquals(cells(0xABCD, 0x1234, -32768, 32767), memory.read(0, 4));
     }
 

@@ -27,7 +27,7 @@ public class ShortMemoryStub extends AbstractMemoryStub<Short> {
     }
 
     @Override
-    public Class<Short> getCellTypeClass() {
+    public Class<Short> getCellType() {
         return Short.class;
     }
 }

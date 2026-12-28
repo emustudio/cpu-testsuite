@@ -2,11 +2,12 @@
    SPDX-License-Identifier: GPL-3.0-or-later */
 package net.emustudio.cpu.testsuite.memory;
 
+import net.emustudio.emulib.plugin.memory.AbstractMemoryContext;
 
 import java.util.Arrays;
 import java.util.Objects;
 
-abstract class AbstractMemoryStub<T extends Number> implements MemoryStub<T> {
+abstract class AbstractMemoryStub<T extends Number> extends AbstractMemoryContext<T> implements MemoryStub<T> {
     private final int wordReadingStrategy;
     private final T zero;
 
@@ -17,55 +18,54 @@ abstract class AbstractMemoryStub<T extends Number> implements MemoryStub<T> {
         this.wordReadingStrategy = wordReadingStrategy;
         this.memory = Objects.requireNonNull(memory);
         this.zero = Objects.requireNonNull(zero);
-        clear();
-    }
-
-    @Override
-    public String getName() {
-        return "CPU test memory";
+        Arrays.fill(memory, zero);
     }
 
     /**
-     * Replaces the backing cells without copying them.
+     * Replaces the backing cells without copying them, and notifies listeners about all new cells.
      *
      * @param memory new backing cells
      */
     protected final void setMemoryCells(T[] memory) {
         this.memory = Objects.requireNonNull(memory);
+        notifyAllCellsChanged();
     }
 
     @Override
-    public T read(int memoryPosition) {
-        return memory[memoryPosition];
+    public T read(int address) {
+        return memory[address];
     }
 
     @Override
-    public T[] read(int memoryPosition, int count) {
-        int to = Math.min(memory.length, memoryPosition + count);
-        return Arrays.copyOfRange(memory, memoryPosition, to);
+    public T[] read(int address, int count) {
+        Objects.checkFromIndexSize(address, count, memory.length);
+        return Arrays.copyOfRange(memory, address, address + count);
     }
 
     @Override
-    public void write(int memoryPosition, T value) {
-        memory[memoryPosition] = value;
+    public T peek(int address) {
+        return memory[address];
     }
 
     @Override
-    public void write(int memoryPosition, T[] cells, int count) {
-        System.arraycopy(cells, 0, memory, memoryPosition, count);
+    public void write(int address, T value) {
+        memory[address] = value;
+        notifyMemoryChanged(address, address);
+    }
+
+    @Override
+    public void write(int address, T[] values) {
+        Objects.checkFromIndexSize(address, values.length, memory.length);
+        System.arraycopy(values, 0, memory, address, values.length);
+        if (values.length > 0) {
+            notifyMemoryChanged(address, address + values.length - 1);
+        }
     }
 
     @Override
     public void clear() {
         Arrays.fill(memory, zero);
-    }
-
-    @Override
-    public void addMemoryListener(MemoryListener listener) {
-    }
-
-    @Override
-    public void removeMemoryListener(MemoryListener listener) {
+        notifyAllCellsChanged();
     }
 
     @Override
@@ -74,16 +74,13 @@ abstract class AbstractMemoryStub<T extends Number> implements MemoryStub<T> {
     }
 
     @Override
-    public boolean areMemoryNotificationsEnabled() {
-        return false;
-    }
-
-    @Override
-    public void setMemoryNotificationsEnabled(boolean enabled) {
-    }
-
-    @Override
     public int getWordReadingStrategy() {
         return wordReadingStrategy;
+    }
+
+    private void notifyAllCellsChanged() {
+        if (memory.length > 0) {
+            notifyMemoryChanged(0, memory.length - 1);
+        }
     }
 }

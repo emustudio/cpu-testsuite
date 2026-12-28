@@ -2,7 +2,7 @@
    SPDX-License-Identifier: GPL-3.0-or-later */
 package net.emustudio.cpu.testsuite.memory;
 
-import net.emustudio.emulib.Numbers;
+import net.emustudio.emulib.number.Numbers;
 
 import javax.annotation.concurrent.NotThreadSafe;
 
@@ -47,7 +47,7 @@ public class ByteMemoryStub extends AbstractMemoryStub<Byte> {
     }
 
     @Override
-    public Class<Byte> getCellTypeClass() {
+    public Class<Byte> getCellType() {
         return Byte.class;
     }
 }

@@ -115,14 +115,14 @@ public abstract class CpuRunner<TCpu extends CPU> {
      * @param address the memory address to write to
      * @param value the byte value to write (truncated to 8 bits)
      */
-    @SuppressWarnings("unchecked") // Safe: type checked via getCellTypeClass()
+    @SuppressWarnings("unchecked") // Safe: type checked via getCellType()
     public void setByte(int address, int value) {
         ensureProgramSize(address + 1);
         short cell = (short) (value & 0xFF);
         program[address] = cell;
-        if (memoryStub.getCellTypeClass() == Byte.class) {
+        if (memoryStub.getCellType() == Byte.class) {
             ((MemoryStub<Byte>) memoryStub).write(address, (byte) cell);
-        } else if (memoryStub.getCellTypeClass() == Short.class) {
+        } else if (memoryStub.getCellType() == Short.class) {
             ((MemoryStub<Short>) memoryStub).write(address, cell);
         }
     }
@@ -153,10 +153,10 @@ public abstract class CpuRunner<TCpu extends CPU> {
     }
 
     /**
-     * Resets the CPU to its initial state.
+     * Resets the CPU with {@link CPU#reset(int)}, so that the first instruction is at address 0 and the CPU can step.
      */
     public void reset() {
-        cpu.reset();
+        cpu.reset(0);
     }
 
     /**
@@ -169,16 +169,19 @@ public abstract class CpuRunner<TCpu extends CPU> {
     }
 
     /**
-     * Executes a single CPU instruction step and verifies the run state matches the expected state.
+     * Executes a single CPU instruction with {@link CPU#step()} and verifies that the run state it returns matches the
+     * expected state.
+     * <p>
+     * A CPU extending {@code AbstractCPU} reports a failed instruction as a run state, for example
+     * {@link CPU.RunState#STATE_STOPPED_BAD_INSTR}. An exception thrown by any other CPU fails the test as well.
      *
-     * @throws AssertionError if the actual run state doesn't match the expected state
+     * @throws AssertionError if the actual run state doesn't match the expected state, or if the CPU throws an exception
      */
     public void step() {
         CPU.RunState actual;
         try {
             actual = cpu.step();
-        } catch (Exception failure) {
-            if (failure instanceof InterruptedException) Thread.currentThread().interrupt();
+        } catch (RuntimeException failure) {
             throw new AssertionError("CPU step failed at PC=" + getPC(), failure);
         }
         System.out.flush();
